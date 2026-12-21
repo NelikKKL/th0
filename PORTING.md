@@ -1,0 +1,303 @@
+# Прогресс переноса th01 → Rust
+
+Файл генерируется: `python tools/gen_porting.py <путь к ReC98>`. Не править руками.
+
+Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
+
+**Итого:** 13 done, 5 partial, 126 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 4%).
+
+## master.lib / platform (asm → Rust)
+
+| Функция | Статус | Где |
+|---|---|---|
+| `irand` | done | src/libs/master_lib/random.rs |
+| `iatan2` | todo |  |
+| `isqrt` | todo |  |
+| `random_seed` | done | src/libs/master_lib/random.rs |
+| `key_start` | done | src/libs/master_lib/key.rs |
+| `key_end` | done | src/libs/master_lib/key.rs |
+| `key_beep_off` | done | src/libs/master_lib/key.rs |
+| `key_sense` | done | src/libs/master_lib/key.rs |
+| `key_sense_bios` | todo |  |
+| `file_ropen` | todo |  |
+| `file_read` | todo |  |
+| `file_seek` | todo |  |
+| `file_close` | todo |  |
+| `file_create` | todo |  |
+| `file_write` | todo |  |
+| `file_exist` | todo |  |
+| `graph_start` | done | src/libs/master_lib/graph.rs |
+| `graph_clear` | done | src/libs/master_lib/graph.rs |
+| `graph_show` | done | src/libs/master_lib/graph.rs |
+| `graph_hide` | done | src/libs/master_lib/graph.rs |
+| `graph_accesspage` | done | src/libs/master_lib/graph.rs |
+| `graph_showpage` | done | src/libs/master_lib/graph.rs |
+| `graph_mode_change` | done | src/libs/master_lib/graph.rs |
+| `graph_scrollup` | todo |  |
+| `graph_pi_load_pack` | todo |  |
+| `grc_setclip` | done | src/libs/master_lib/clip.rs |
+| `grcg_setcolor` | done | src/libs/master_lib/grcg.rs |
+| `grcg_off` | done | src/libs/master_lib/grcg.rs |
+| `grcg_pset` | done | src/libs/master_lib/grcg.rs |
+| `grcg_hline` | done | src/libs/master_lib/grcg.rs |
+| `grcg_byteboxfill_x` | done | src/libs/master_lib/grcg.rs |
+| `grcg_circlefill` | done | src/libs/master_lib/grcg.rs |
+| `palette_init` | done | src/libs/master_lib/palette.rs |
+| `palette_show` | done | src/libs/master_lib/palette.rs |
+| `palette_settone` | done | src/libs/master_lib/palette.rs |
+| `tone_black` | done | src/libs/master_lib/palette.rs |
+| `tone_100` | done | src/libs/master_lib/palette.rs |
+| `respal_create` | todo |  |
+| `respal_free` | todo |  |
+| `resdata_free` | todo |  |
+| `super_entry_bfnt` | done | src/libs/master_lib/super_.rs |
+| `super_free` | done | src/libs/master_lib/super_.rs |
+| `super_put_8` | done | src/libs/master_lib/super_.rs |
+| `super_wave_put` | done | src/libs/master_lib/super_.rs |
+| `text_clear` | done | src/libs/master_lib/text.rs |
+| `text_fillca` | todo |  |
+| `text_width` | todo |  |
+| `text_cursor_hide` | done | src/libs/master_lib/text.rs |
+| `text_systemline_hide` | done | src/libs/master_lib/text.rs |
+| `mem_assign_all` | done | src/libs/master_lib/mem.rs |
+| `mem_unassign` | done | src/libs/master_lib/mem.rs |
+| `egc_start` | done | src/platform/x86real/pc98/egc.rs |
+| `egc_on` | done | src/platform/x86real/pc98/egc.rs |
+| `egc_off` | done | src/platform/x86real/pc98/egc.rs |
+| `page_show` | done | src/platform/x86real/pc98/page.rs |
+| `page_access` | done | src/platform/x86real/pc98/page.rs |
+
+## th01/
+
+
+### `th01/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `common` (.h) | 17 | todo |
+| `fuuin_01` (.cpp) | 119 | todo |
+| `fuuin_02` (.cpp) | 112 | todo |
+| `fuuin_04` (.cpp) | 125 | todo |
+| `main_01` (.cpp) | 1005 | todo |
+| `main_19` (.cpp) | 114 | todo |
+| `op_01` (.cpp) | 875 | todo |
+| `rank` (.h) | 39 | todo |
+| `resident` (.hpp) | 120 | todo |
+| `score` (.h) | 6 | todo |
+| `v_colors` (.hpp) | 8 | todo |
+| `zunsoft` (.cpp) | 262 | done |
+
+### `th01/core/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `initexit` (.cpp+.hpp) | 101 | todo |
+| `resstuff` (.cpp+.hpp) | 96 | todo |
+
+### `th01/end/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `end` (.cpp+.hpp) | 612 | todo |
+| `pic` (.cpp+.hpp) | 70 | todo |
+| `type` (.hpp) | 20 | todo |
+
+### `th01/formats/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `bos` (.hpp) | 91 | todo |
+| `cfg` (.hpp) | 24 | todo |
+| `grc` (.cpp+.hpp) | 148 | todo |
+| `grf` (.hpp) | 26 | todo |
+| `grp` (.cpp+.h) | 175 | todo |
+| `grz` (.cpp+.h) | 303 | todo |
+| `img_data` (.cpp) | 67 | todo |
+| `pf` (.cpp+.hpp) | 293 | todo |
+| `ptn` (.cpp+.hpp) | 330 | todo |
+| `ptn_0to1` (.cpp) | 16 | todo |
+| `ptn_data` (.hpp) | 36 | todo |
+| `ptn_main` (.cpp) | 230 | todo |
+| `ptn_snap` (.cpp) | 51 | todo |
+| `scoredat` (.hpp) | 45 | todo |
+| `sprfmt_h` (.hpp) | 16 | todo |
+| `stagedat` (.hpp) | 81 | todo |
+
+### `th01/hardware/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `egc` (.h) | 23 | done |
+| `egc_impl` (.hpp) | 22 | done |
+| `egcrect` (.cpp) | 29 | done |
+| `egcrows` (.cpp+.hpp) | 31 | done |
+| `egcstart` (.cpp) | 7 | done |
+| `egcwave` (.cpp+.hpp) | 43 | done |
+| `frmdelay` (.cpp+.h) | 9 | done |
+| `graph` (.cpp+.h) | 1174 | partial |
+| `grcg` (.hpp) | 11 | done |
+| `grcg8x8m` (.cpp+.hpp) | 32 | todo |
+| `grp2xscs` (.cpp+.hpp) | 109 | todo |
+| `grp_text` (.cpp+.hpp) | 52 | todo |
+| `grph1to0` (.cpp+.hpp) | 35 | todo |
+| `grpinv32` (.cpp+.hpp) | 102 | todo |
+| `grppfnfx` (.cpp) | 36 | todo |
+| `grppsafx` (.cpp+.h) | 192 | todo |
+| `input` (.hpp) | 110 | partial |
+| `input_mf` (.cpp) | 16 | partial |
+| `input_rs` (.cpp) | 14 | todo |
+| `palette` (.h) | 144 | partial |
+| `pgtrans` (.cpp+.hpp) | 132 | todo |
+| `planar` (.h) | 16 | todo |
+| `scrollup` (.cpp+.hpp) | 55 | done |
+| `text` (.h) | 37 | todo |
+| `tram_x16` (.cpp+.hpp) | 156 | todo |
+| `vplanset` (.cpp+.h) | 14 | done |
+| `vsync` (.cpp+.hpp) | 108 | done |
+| `ztext` (.cpp+.hpp) | 251 | todo |
+
+### `th01/hiscore/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `regist` (.cpp+.hpp) | 734 | todo |
+| `score_nm` (.cpp) | 7 | todo |
+| `scorelod` (.cpp) | 125 | todo |
+
+### `th01/main/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `bonus` (.cpp+.hpp) | 543 | todo |
+| `debug` (.cpp+.hpp) | 199 | todo |
+| `entity` (.hpp) | 24 | todo |
+| `extend` (.cpp+.hpp) | 25 | todo |
+| `hiscore` (.cpp+.hpp) | 10 | todo |
+| `particle` (.cpp+.hpp) | 192 | todo |
+| `playfld` (.hpp) | 58 | todo |
+| `select_r` (.cpp) | 38 | todo |
+| `shape` (.cpp+.hpp) | 302 | todo |
+| `spawnray` (.hpp) | 33 | todo |
+
+### `th01/main/boss/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `b05` (.cpp) | 784 | todo |
+| `b10j` (.cpp) | 1348 | todo |
+| `b10m` (.cpp) | 2066 | todo |
+| `b15j` (.cpp) | 1162 | todo |
+| `b15m` (.cpp) | 2149 | todo |
+| `b20j` (.cpp) | 1844 | todo |
+| `b20m` (.cpp) | 2968 | todo |
+| `boss` (.hpp) | 117 | todo |
+| `defeat` (.cpp+.hpp) | 218 | todo |
+| `entity_a` (.cpp+.hpp) | 1139 | todo |
+| `hit` (.cpp) | 91 | todo |
+| `nop` (.cpp) | 5 | todo |
+| `palette` (.cpp+.hpp) | 30 | todo |
+
+### `th01/main/bullet/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `laser_s` (.cpp+.hpp) | 310 | todo |
+| `line` (.cpp+.hpp) | 79 | todo |
+| `missile` (.cpp+.hpp) | 277 | todo |
+| `pellet` (.cpp+.hpp) | 1039 | todo |
+| `pellet_c` (.cpp+.hpp) | 55 | todo |
+| `pellet_s` (.cpp+.hpp) | 49 | todo |
+
+### `th01/main/hud/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `hp` (.cpp+.hpp) | 184 | todo |
+| `hud` (.cpp+.hpp) | 538 | todo |
+| `menu` (.cpp+.hpp) | 280 | todo |
+
+### `th01/main/player/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `anim` (.cpp+.hpp) | 293 | todo |
+| `bomb` (.cpp+.hpp) | 273 | todo |
+| `bomb_d_f` (.cpp) | 16 | todo |
+| `gameover` (.cpp+.hpp) | 97 | todo |
+| `inv_spr` (.cpp) | 64 | todo |
+| `move` (.cpp) | 17 | todo |
+| `orb` (.cpp+.hpp) | 297 | todo |
+| `player` (.cpp+.hpp) | 1129 | todo |
+| `shot` (.cpp+.hpp) | 254 | todo |
+
+### `th01/main/stage/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `card` (.cpp+.hpp) | 248 | todo |
+| `item` (.cpp+.hpp) | 446 | todo |
+| `palette` (.cpp+.hpp) | 17 | todo |
+| `stageobj` (.cpp+.hpp) | 1256 | todo |
+| `stages` (.hpp) | 36 | todo |
+| `timer` (.cpp+.hpp) | 228 | todo |
+
+### `th01/math/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `clamp` (.hpp) | 102 | todo |
+| `digit` (.hpp) | 7 | todo |
+| `dir` (.hpp) | 10 | todo |
+| `overlap` (.hpp) | 92 | todo |
+| `polar` (.hpp) | 50 | partial |
+| `str_val` (.cpp+.hpp) | 58 | todo |
+| `subpixel` (.hpp) | 135 | todo |
+| `vector` (.cpp+.hpp) | 24 | todo |
+| `wave` (.hpp) | 6 | done |
+
+### `th01/shiftjis/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `bonus` (.hpp) | 45 | todo |
+| `debug` (.hpp) | 34 | todo |
+| `end` (.hpp) | 83 | todo |
+| `entrance` (.hpp) | 19 | todo |
+| `fns` (.hpp) | 36 | todo |
+| `fwnum` (.hpp) | 6 | todo |
+| `hud` (.hpp) | 45 | todo |
+| `item` (.hpp) | 5 | todo |
+| `op` (.hpp) | 45 | todo |
+| `regist` (.hpp) | 55 | todo |
+| `routesel` (.hpp) | 8 | todo |
+| `scoredat` (.hpp) | 11 | todo |
+| `title` (.hpp) | 3 | todo |
+
+### `th01/snd/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `mdrv2` (.cpp+.h) | 177 | todo |
+
+### `th01/sprites/`
+
+| Файл | Строк | Статус |
+|---|---:|---|
+| `bonusbox` (.hpp) | 3 | todo |
+| `ileave_m` (.hpp) | 11 | todo |
+| `laser_s` (.hpp) | 5 | todo |
+| `leaf` (.hpp) | 2 | todo |
+| `main_grc` (.h) | 13 | todo |
+| `main_ptn` (.h) | 150 | todo |
+| `pellet` (.h) | 4 | todo |
+| `pellet_c` (.hpp) | 9 | todo |
+| `pillar` (.hpp) | 2 | todo |
+| `shape8x8` (.hpp) | 22 | todo |
+
+## Стабы (портировать не нужно)
+
+`th01/2x_fuuin`, `th01/2x_main`, `th01/bullet_l`, `th01/egcrows`, `th01/egcwave`, `th01/f_imgd`, `th01/f_imgd_f`, `th01/frmdelay`, `th01/fuuin_03`, `th01/fuuin_10`, `th01/fuuin_11`, `th01/graph`, `th01/grp_text`, `th01/grph1to0`, `th01/grpinv32`, `th01/grz`, `th01/initexit`, `th01/input_mf`, `th01/main_07`, `th01/main_08`, `th01/main_09`, `th01/main_14`, `th01/main_15`, `th01/main_17`, `th01/main_18`, `th01/main_20`, `th01/main_21`, `th01/main_23`, `th01/main_24`, `th01/main_25`, `th01/main_26`, `th01/main_27`, `th01/main_28`, `th01/main_29`, `th01/main_30`, `th01/main_31`, `th01/main_32`, `th01/main_33`, `th01/main_34`, `th01/main_35`, `th01/main_36`, `th01/main_37`, `th01/main_38`, `th01/mdrv2`, `th01/op_07`, `th01/op_09`, `th01/pf`, `th01/pgtrans`, `th01/ptn`, `th01/ptn_0to1`, `th01/resstuff`, `th01/scrollup`, `th01/vplanset`, `th01/vsync`, `th01/ztext`
+
+## Данные, собираемые ReC98 из исходников
+
+`th01/sprites/*.bmp` (+ `.hpp`) — битмапы спрайтов, которые билд ReC98 конвертирует в массивы. При переносе понадобится конвертер (TODO).

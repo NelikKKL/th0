@@ -1,0 +1,5 @@
+/target
+/dist
+# Original game files must never be committed. Put them into assets/ locally.
+/assets/*
+!/assets/README.md

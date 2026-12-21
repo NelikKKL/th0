@@ -1,0 +1,324 @@
+//! Emulated PC-98 hardware state. WEB-ONLY FILE: has no counterpart in ReC98.
+//!
+//! Models just enough of the machine for the game's code to run unchanged:
+//!   * 2 VRAM pages x 4 planes (B, R, G, I), 640x400, 80 bytes per row
+//!   * GRCG (TDW and RMW modes), configured through ports 0x7C / 0x7E
+//!   * page flipping through ports 0xA4 (shown) / 0xA6 (accessed)
+//!   * the 16-color analog palette through ports 0xA8 / 0xAA / 0xAC / 0xAE
+//!   * text RAM (not rendered yet)
+//! The visible screen is rendered at every vsync wait.
+
+use crate::host;
+use crate::pc98::*;
+
+pub struct Machine {
+    /// [page][plane][PLANE_SIZE], flattened.
+    pub vram: Vec<u8>,
+    pub access_page: usize,
+    pub show_page: usize,
+    pub graph_shown: bool,
+
+    pub grcg_mode: u8,
+    pub grcg_tile: [u8; PLANE_COUNT],
+    grcg_tile_idx: usize,
+
+    /// GDC hardware scrolling: the VRAM line shown at the top of the screen.
+    pub scroll_top: usize,
+
+    /// EGC state. Only the "copy" usage of the EGC is emulated: a 16-dot read
+    /// latches all 4 planes, a 16-dot write stores the latch (masked).
+    pub egc_enabled: bool,
+    mode_change: bool,
+    pub egc_regs: [u16; 8],
+    pub egc_mask: u16,
+    pub egc_latch: [u16; PLANE_COUNT],
+
+    pub pal_index: usize,
+    /// 4-bit R, G, B per hardware palette entry.
+    pub pal_hw: [[u8; 3]; COLOR_COUNT],
+
+    pub tram_code: [u16; TRAM_W * TRAM_H],
+    pub tram_attr: [u8; TRAM_W * TRAM_H],
+
+    /// RGBA, little-endian u32 per pixel (0xAABBGGRR), RES_X x RES_Y.
+    pub fb: Vec<u32>,
+    pub vsync_count: u32,
+}
+
+const PL_B_INDEX: usize = 0;
+
+#[inline]
+fn pidx(page: usize, plane: usize) -> usize {
+    (page * PLANE_COUNT + plane) * PLANE_SIZE
+}
+
+impl Machine {
+    pub fn new() -> Self {
+        Machine {
+            vram: vec![0u8; PAGE_COUNT * PLANE_COUNT * PLANE_SIZE],
+            access_page: 0,
+            show_page: 0,
+            graph_shown: false,
+            grcg_mode: 0,
+            grcg_tile: [0; PLANE_COUNT],
+            grcg_tile_idx: 0,
+            scroll_top: 0,
+            egc_enabled: false,
+            mode_change: false,
+            egc_regs: [0; 8],
+            egc_mask: 0xFFFF,
+            egc_latch: [0; PLANE_COUNT],
+            pal_index: 0,
+            pal_hw: [[0; 3]; COLOR_COUNT],
+            tram_code: [0x20; TRAM_W * TRAM_H],
+            tram_attr: [0xE1; TRAM_W * TRAM_H],
+            fb: vec![0xFF00_0000; (RES_X as usize) * (RES_Y as usize)],
+            vsync_count: 0,
+        }
+    }
+
+    /// Port output (`outportb` / `_outportb_`).
+    pub fn outportb(&mut self, port: u16, val: u8) {
+        match port {
+            0x7C => {
+                self.grcg_mode = val;
+                self.grcg_tile_idx = 0;
+            }
+            0x7E => {
+                self.grcg_tile[self.grcg_tile_idx & 3] = val;
+                self.grcg_tile_idx += 1;
+            }
+            0x6A => match val {
+                0x07 => self.mode_change = true,
+                0x06 => self.mode_change = false,
+                0x05 if self.mode_change => self.egc_enabled = true,
+                0x04 if self.mode_change => self.egc_enabled = false,
+                _ => {}
+            },
+            0xA4 => self.show_page = (val & 1) as usize,
+            0xA6 => self.access_page = (val & 1) as usize,
+            0xA8 => self.pal_index = (val & 15) as usize,
+            0xAC => self.pal_hw[self.pal_index][COMPONENT_R] = val & 15,
+            0xAA => self.pal_hw[self.pal_index][COMPONENT_G] = val & 15,
+            0xAE => self.pal_hw[self.pal_index][COMPONENT_B] = val & 15,
+            // 0x6A (graphics mode flip-flops), 0x5F (wait), 0x64 (vsync
+            // trigger), ... have no effect here.
+            _ => {}
+        }
+    }
+
+    /// Port output, 16 bits (`outport`). Used for the EGC registers.
+    pub fn outportw(&mut self, port: u16, val: u16) {
+        if (0x04A0..=0x04AE).contains(&port) && port % 2 == 0 {
+            self.egc_regs[((port - 0x04A0) / 2) as usize] = val;
+            if port == 0x04A8 {
+                self.egc_mask = val;
+            }
+        }
+    }
+
+    /// Writes one VRAM byte at `off` of the accessed page, going through the
+    /// GRCG like a CPU write to the plane segments would.
+    pub fn vram_write8(&mut self, off: usize, data: u8) {
+        if off >= PLANE_SIZE {
+            return;
+        }
+        let page = self.access_page;
+        let mode = self.grcg_mode;
+        if mode & 0x80 == 0 {
+            // GRCG off: a plain write to the (blue) plane.
+            self.vram[pidx(page, 0) + off] = data;
+            return;
+        }
+        for p in 0..PLANE_COUNT {
+            if mode & (1u8 << p) != 0 {
+                continue; // plane disabled
+            }
+            let tile = self.grcg_tile[p];
+            let cell = &mut self.vram[pidx(page, p) + off];
+            *cell = if mode & 0x40 != 0 {
+                // RMW: bits set in the written data take the tile's value.
+                (*cell & !data) | (tile & data)
+            } else {
+                // TDW: the data is ignored, the tile is written.
+                tile
+            };
+        }
+    }
+
+    /// CPU write of one byte to `off` of the given plane's segment on the
+    /// accessed page. With the GRCG on, this is the same as `vram_write8()`.
+    pub fn vram_plane_write8(&mut self, plane: usize, off: usize, data: u8) {
+        if off >= PLANE_SIZE || plane >= PLANE_COUNT {
+            return;
+        }
+        if self.grcg_mode & 0x80 != 0 {
+            self.vram_write8(off, data);
+        } else {
+            let page = self.access_page;
+            self.vram[pidx(page, plane) + off] = data;
+        }
+    }
+
+    /// CPU read of one byte from `off` of the given plane's segment on the
+    /// accessed page. In GRCG TCR mode, returns a 1 for every dot whose color
+    /// matches the tile.
+    pub fn vram_plane_read8(&self, plane: usize, off: usize) -> u8 {
+        if off >= PLANE_SIZE || plane >= PLANE_COUNT {
+            return 0;
+        }
+        let page = self.access_page;
+        if self.grcg_mode & 0xC0 == 0x80 {
+            // TCR
+            let mut eq = 0xFFu8;
+            for p in 0..PLANE_COUNT {
+                if self.grcg_mode & (1u8 << p) != 0 {
+                    continue; // plane disabled
+                }
+                eq &= !(self.vram[pidx(page, p) + off] ^ self.grcg_tile[p]);
+            }
+            eq
+        } else {
+            self.vram[pidx(page, plane) + off]
+        }
+    }
+
+    pub fn vram_plane_read16(&self, plane: usize, off: usize) -> u16 {
+        (self.vram_plane_read8(plane, off) as u16) | ((self.vram_plane_read8(plane, off + 1) as u16) << 8)
+    }
+
+    pub fn vram_plane_write16(&mut self, plane: usize, off: usize, data: u16) {
+        self.vram_plane_write8(plane, off, data as u8);
+        self.vram_plane_write8(plane, off + 1, (data >> 8) as u8);
+    }
+
+    /// 16-dot access through the EGC window (B plane segment). Reads latch
+    /// all 4 planes; writes store the latch under the EGC mask. Without the
+    /// EGC, these are regular B plane accesses.
+    pub fn egc_read16(&mut self, off: usize) -> u16 {
+        if !self.egc_enabled {
+            return self.vram_plane_read16(PL_B_INDEX, off);
+        }
+        let page = self.access_page;
+        for p in 0..PLANE_COUNT {
+            let b = pidx(page, p) + off;
+            if off + 1 < PLANE_SIZE {
+                self.egc_latch[p] = (self.vram[b] as u16) | ((self.vram[b + 1] as u16) << 8);
+            }
+        }
+        self.egc_latch[0]
+    }
+
+    pub fn egc_write16(&mut self, off: usize, data: u16) {
+        if !self.egc_enabled {
+            self.vram_plane_write16(PL_B_INDEX, off, data);
+            return;
+        }
+        if off + 1 >= PLANE_SIZE {
+            return;
+        }
+        let page = self.access_page;
+        let mask = self.egc_mask;
+        for p in 0..PLANE_COUNT {
+            let b = pidx(page, p) + off;
+            let dst = (self.vram[b] as u16) | ((self.vram[b + 1] as u16) << 8);
+            let new = (dst & !mask) | (self.egc_latch[p] & mask);
+            self.vram[b] = new as u8;
+            self.vram[b + 1] = (new >> 8) as u8;
+        }
+    }
+
+    /// Clears all planes of the accessed page.
+    pub fn clear_access_page(&mut self) {
+        let base = pidx(self.access_page, 0);
+        for b in &mut self.vram[base..base + PLANE_COUNT * PLANE_SIZE] {
+            *b = 0;
+        }
+    }
+
+    /// Color index (0..16) of a pixel on the given page. For tests/debugging.
+    pub fn pixel(&self, page: usize, x: usize, y: usize) -> u8 {
+        let off = y * ROW_SIZE + (x >> 3);
+        let sh = 7 - (x & 7);
+        let mut c = 0u8;
+        for p in 0..PLANE_COUNT {
+            c |= ((self.vram[pidx(page, p) + off] >> sh) & 1) << p;
+        }
+        c
+    }
+
+    pub fn clear_text(&mut self) {
+        self.tram_code = [0x20; TRAM_W * TRAM_H];
+        self.tram_attr = [0xE1; TRAM_W * TRAM_H];
+    }
+
+    /// Converts the shown page + hardware palette into `fb`.
+    pub fn render(&mut self) {
+        let mut pal = [0u32; COLOR_COUNT];
+        for (i, c) in self.pal_hw.iter().enumerate() {
+            pal[i] = (c[COMPONENT_R] as u32 * 17)
+                | ((c[COMPONENT_G] as u32 * 17) << 8)
+                | ((c[COMPONENT_B] as u32 * 17) << 16)
+                | 0xFF00_0000;
+        }
+        if !self.graph_shown {
+            for px in self.fb.iter_mut() {
+                *px = 0xFF00_0000;
+            }
+            return;
+        }
+        let base = pidx(self.show_page, 0);
+        let top = self.scroll_top % (RES_Y as usize);
+        for i in 0..PLANE_SIZE {
+            // Screen row -> VRAM row, with GDC hardware scrolling
+            let row = i / ROW_SIZE;
+            let src = ((row + top) % (RES_Y as usize)) * ROW_SIZE + (i % ROW_SIZE);
+            let b0 = self.vram[base + src];
+            let b1 = self.vram[base + PLANE_SIZE + src];
+            let b2 = self.vram[base + 2 * PLANE_SIZE + src];
+            let b3 = self.vram[base + 3 * PLANE_SIZE + src];
+            for bit in 0..8usize {
+                let sh = 7 - bit;
+                let col = (((b0 >> sh) & 1) as usize)
+                    | ((((b1 >> sh) & 1) as usize) << 1)
+                    | ((((b2 >> sh) & 1) as usize) << 2)
+                    | ((((b3 >> sh) & 1) as usize) << 3);
+                self.fb[i * 8 + bit] = pal[col];
+            }
+        }
+    }
+
+    /// Blocks until the next vertical blanking, then shows the current frame.
+    pub fn wait_vsync(&mut self) {
+        host::wait_vsync();
+        self.vsync_count = self.vsync_count.wrapping_add(1);
+        self.render();
+        host::present(&self.fb, RES_X as u32, RES_Y as u32);
+    }
+}
+
+static mut MACHINE: Option<Machine> = None;
+
+/// The one and only machine (the process is single-threaded).
+pub fn machine() -> &'static mut Machine {
+    unsafe { MACHINE.get_or_insert_with(Machine::new) }
+}
+
+/// Replaces the machine with a fresh one (used by tests).
+pub fn machine_reset() {
+    unsafe { MACHINE = Some(Machine::new()) }
+}
+
+pub fn outportb(port: u16, val: u8) {
+    machine().outportb(port, val);
+}
+
+pub fn outportw(port: u16, val: u16) {
+    machine().outportw(port, val);
+}
+
+/// `peekb()` on the BIOS data area etc. The emulated machine is a plain
+/// 16-color PC-9801: everything reads as 0.
+pub fn peekb(_seg: u16, _off: u16) -> u8 {
+    0
+}

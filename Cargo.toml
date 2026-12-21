@@ -1,0 +1,17 @@
+[package]
+name = "th01_web"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Touhou Reiiden ~ The Highly Responsive to Prayers: port of the ReC98 TH01 sources to Rust/WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

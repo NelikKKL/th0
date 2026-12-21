@@ -1,0 +1,4 @@
+# The ported code mirrors ZUN's global state 1:1 (`static mut`), so tests must
+# not run in parallel.
+[env]
+RUST_TEST_THREADS = "1"
