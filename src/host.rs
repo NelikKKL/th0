@@ -7,6 +7,9 @@
 
 #[cfg(target_arch = "wasm32")]
 mod imp {
+    // Explicit imports from the JS host (web/worker.js). Without the `link`
+    // attribute, rust-lld treats these as undefined symbols and fails.
+    #[link(wasm_import_module = "env")]
     extern "C" {
         fn host_present(ptr: *const u32, w: u32, h: u32);
         fn host_wait_vsync();
