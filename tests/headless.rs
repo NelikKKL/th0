@@ -208,8 +208,9 @@ fn super_wave_put_displaces_rows() {
     super_free();
     assert_eq!(super_entry_bfnt("TEST.BFT"), 1);
 
-    // len = 16, amp = 8, ph = 64: row 0 is displaced by (127 * 8) >> 7 = 7
-    // dots, row 1 by (SinTable7[16] * 8) >> 7 = (48 * 8) >> 7 = 3 dots.
+    // len = 16, amp = 8, ph = 64. Row 0 uses SinTable7[64] = 127, row 1
+    // uses SinTable7[(256 / 16) + 64] = SinTable7[80] = 118; both are
+    // displaced by (v * 8) >> 7 = 7 dots.
     super_wave_put(16, 0, 0, 16, 8, 64);
     let m = machine();
     assert_eq!(m.pixel(0, 22, 0), 0);
@@ -217,8 +218,22 @@ fn super_wave_put_displaces_rows() {
         assert_eq!(m.pixel(0, x, 0), 5, "row 0, x = {x}");
     }
     assert_eq!(m.pixel(0, 31, 0), 0);
-    assert_eq!(m.pixel(0, 19, 1), 1);
+    assert_eq!(m.pixel(0, 22, 1), 0);
+    assert_eq!(m.pixel(0, 23, 1), 1);
+    assert_eq!(m.pixel(0, 24, 1), 0);
+
+    // ph = 0: row 0 uses SinTable7[0] = 0 (no displacement), row 1 uses
+    // SinTable7[16] = 48, i.e. (48 * 8) >> 7 = 3 dots.
+    machine_reset();
+    grc_setclip(0, 0, 639, 399);
+    super_wave_put(16, 0, 0, 16, 8, 0);
+    let m = machine();
+    for x in 16..24 {
+        assert_eq!(m.pixel(0, x, 0), 5, "row 0, x = {x}");
+    }
+    assert_eq!(m.pixel(0, 24, 0), 0);
     assert_eq!(m.pixel(0, 18, 1), 0);
+    assert_eq!(m.pixel(0, 19, 1), 1);
     assert_eq!(m.pixel(0, 20, 1), 0);
 
     // No displacement for amp = 0: identical to a plain put at x = 16.
