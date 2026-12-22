@@ -8,6 +8,7 @@ pub mod graph;
 pub mod grcg;
 pub mod input;
 pub mod input_mf;
+pub mod planar;
 pub mod scrollup;
 pub mod vplanset;
 pub mod vsync;

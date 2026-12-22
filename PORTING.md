@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 13 done, 5 partial, 126 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 4%).
+**Итого:** 32 done, 7 partial, 105 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 10%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -19,13 +19,13 @@
 | `key_beep_off` | done | src/libs/master_lib/key.rs |
 | `key_sense` | done | src/libs/master_lib/key.rs |
 | `key_sense_bios` | todo |  |
-| `file_ropen` | todo |  |
-| `file_read` | todo |  |
-| `file_seek` | todo |  |
-| `file_close` | todo |  |
+| `file_ropen` | done | src/libs/master_lib/file.rs |
+| `file_read` | done | src/libs/master_lib/file.rs |
+| `file_seek` | done | src/libs/master_lib/file.rs |
+| `file_close` | done | src/libs/master_lib/file.rs |
 | `file_create` | todo |  |
 | `file_write` | todo |  |
-| `file_exist` | todo |  |
+| `file_exist` | done | src/libs/master_lib/file.rs |
 | `graph_start` | done | src/libs/master_lib/graph.rs |
 | `graph_clear` | done | src/libs/master_lib/graph.rs |
 | `graph_show` | done | src/libs/master_lib/graph.rs |
@@ -74,16 +74,16 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `common` (.h) | 17 | todo |
+| `common` (.h) | 17 | done |
 | `fuuin_01` (.cpp) | 119 | todo |
 | `fuuin_02` (.cpp) | 112 | todo |
 | `fuuin_04` (.cpp) | 125 | todo |
 | `main_01` (.cpp) | 1005 | todo |
 | `main_19` (.cpp) | 114 | todo |
 | `op_01` (.cpp) | 875 | todo |
-| `rank` (.h) | 39 | todo |
+| `rank` (.h) | 39 | done |
 | `resident` (.hpp) | 120 | todo |
-| `score` (.h) | 6 | todo |
+| `score` (.h) | 6 | done |
 | `v_colors` (.hpp) | 8 | todo |
 | `zunsoft` (.cpp) | 262 | done |
 
@@ -106,22 +106,22 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `bos` (.hpp) | 91 | todo |
+| `bos` (.hpp) | 91 | done |
 | `cfg` (.hpp) | 24 | todo |
-| `grc` (.cpp+.hpp) | 148 | todo |
-| `grf` (.hpp) | 26 | todo |
-| `grp` (.cpp+.h) | 175 | todo |
-| `grz` (.cpp+.h) | 303 | todo |
-| `img_data` (.cpp) | 67 | todo |
-| `pf` (.cpp+.hpp) | 293 | todo |
-| `ptn` (.cpp+.hpp) | 330 | todo |
-| `ptn_0to1` (.cpp) | 16 | todo |
-| `ptn_data` (.hpp) | 36 | todo |
-| `ptn_main` (.cpp) | 230 | todo |
-| `ptn_snap` (.cpp) | 51 | todo |
+| `grc` (.cpp+.hpp) | 148 | done |
+| `grf` (.hpp) | 26 | done |
+| `grp` (.cpp+.h) | 175 | partial |
+| `grz` (.cpp+.h) | 303 | done |
+| `img_data` (.cpp) | 67 | done |
+| `pf` (.cpp+.hpp) | 293 | done |
+| `ptn` (.cpp+.hpp) | 330 | done |
+| `ptn_0to1` (.cpp) | 16 | done |
+| `ptn_data` (.hpp) | 36 | done |
+| `ptn_main` (.cpp) | 230 | done |
+| `ptn_snap` (.cpp) | 51 | done |
 | `scoredat` (.hpp) | 45 | todo |
-| `sprfmt_h` (.hpp) | 16 | todo |
-| `stagedat` (.hpp) | 81 | todo |
+| `sprfmt_h` (.hpp) | 16 | done |
+| `stagedat` (.hpp) | 81 | done |
 
 ### `th01/hardware/`
 
@@ -148,7 +148,7 @@
 | `input_rs` (.cpp) | 14 | todo |
 | `palette` (.h) | 144 | partial |
 | `pgtrans` (.cpp+.hpp) | 132 | todo |
-| `planar` (.h) | 16 | todo |
+| `planar` (.h) | 16 | done |
 | `scrollup` (.cpp+.hpp) | 55 | done |
 | `text` (.h) | 37 | todo |
 | `tram_x16` (.cpp+.hpp) | 156 | todo |
@@ -263,7 +263,7 @@
 | `debug` (.hpp) | 34 | todo |
 | `end` (.hpp) | 83 | todo |
 | `entrance` (.hpp) | 19 | todo |
-| `fns` (.hpp) | 36 | todo |
+| `fns` (.hpp) | 36 | partial |
 | `fwnum` (.hpp) | 6 | todo |
 | `hud` (.hpp) | 45 | todo |
 | `item` (.hpp) | 5 | todo |
@@ -287,8 +287,8 @@
 | `ileave_m` (.hpp) | 11 | todo |
 | `laser_s` (.hpp) | 5 | todo |
 | `leaf` (.hpp) | 2 | todo |
-| `main_grc` (.h) | 13 | todo |
-| `main_ptn` (.h) | 150 | todo |
+| `main_grc` (.h) | 13 | done |
+| `main_ptn` (.h) | 150 | done |
 | `pellet` (.h) | 4 | todo |
 | `pellet_c` (.hpp) | 9 | todo |
 | `pillar` (.hpp) | 2 | todo |

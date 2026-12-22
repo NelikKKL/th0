@@ -216,3 +216,135 @@ pub const EGC_REGISTER_DOTS: i16 = 16;
 pub const EGC_REGISTER_BITS: i16 = 4;
 pub const EGC_REGISTER_MASK: i16 = EGC_REGISTER_DOTS - 1;
 pub const EGC_REGISTER_SIZE: i16 = EGC_REGISTER_DOTS / BYTE_DOTS;
+
+// Generic chunk access (`VRAM_CHUNK(plane, offset, bit_count)` with the bit
+// count as a type parameter).
+
+/// `dots8_t`, `dots16_t` or `dots32_t`.
+pub trait Dots:
+    Copy
+    + PartialEq
+    + Default
+    + std::ops::BitAnd<Output = Self>
+    + std::ops::BitOr<Output = Self>
+    + std::ops::Not<Output = Self>
+{
+    const BITS: i16;
+    fn chunk_get(plane: usize, o: vram_offset_t) -> Self;
+    fn chunk_put(plane: usize, o: vram_offset_t, v: Self);
+    fn is_zero(self) -> bool {
+        self == Self::default()
+    }
+}
+
+impl Dots for u8 {
+    const BITS: i16 = 8;
+    fn chunk_get(plane: usize, o: vram_offset_t) -> u8 { vram_chunk_get8(plane, o) }
+    fn chunk_put(plane: usize, o: vram_offset_t, v: u8) { vram_chunk_put8(plane, o, v) }
+}
+
+impl Dots for u16 {
+    const BITS: i16 = 16;
+    fn chunk_get(plane: usize, o: vram_offset_t) -> u16 { vram_chunk_get16(plane, o) }
+    fn chunk_put(plane: usize, o: vram_offset_t, v: u16) { vram_chunk_put16(plane, o, v) }
+}
+
+impl Dots for u32 {
+    const BITS: i16 = 32;
+    fn chunk_get(plane: usize, o: vram_offset_t) -> u32 { vram_chunk_get32(plane, o) }
+    fn chunk_put(plane: usize, o: vram_offset_t, v: u32) { vram_chunk_put32(plane, o, v) }
+}
+
+/// `VRAM_CHUNK(plane, offset, bits)` as a read
+pub fn vram_chunk<T: Dots>(plane: usize, o: vram_offset_t) -> T {
+    T::chunk_get(plane, o)
+}
+
+/// `VRAM_PUT(plane, offset, src, bits)`
+pub fn vram_put<T: Dots>(plane: usize, o: vram_offset_t, v: T) {
+    T::chunk_put(plane, o, v)
+}
+
+/// `VRAM_CHUNK(plane, offset, bits) |= v`
+pub fn vram_or<T: Dots>(plane: usize, o: vram_offset_t, v: T) {
+    let cur: T = T::chunk_get(plane, o);
+    T::chunk_put(plane, o, cur | v);
+}
+
+/// `vram_or_emptyopt()`
+pub fn vram_or_emptyopt<T: Dots>(plane: usize, o: vram_offset_t, v: T) {
+    if !v.is_zero() {
+        vram_or(plane, o, v);
+    }
+}
+
+/// `vram_or_masked_emptyopt()`
+pub fn vram_or_masked_emptyopt<T: Dots>(plane: usize, o: vram_offset_t, v: T, mask: T) {
+    if !v.is_zero() {
+        vram_or(plane, o, v & mask);
+    }
+}
+
+/// `VRAM_SNAP_PLANAR()`
+pub fn vram_snap_planar<T: Dots>(o: vram_offset_t) -> Planar<T> {
+    Planar {
+        B: T::chunk_get(PL_B, o),
+        R: T::chunk_get(PL_R, o),
+        G: T::chunk_get(PL_G, o),
+        E: T::chunk_get(PL_E, o),
+    }
+}
+
+/// `vram_snap_planar_masked()`
+pub fn vram_snap_planar_masked<T: Dots>(o: vram_offset_t, mask: T) -> Planar<T> {
+    Planar {
+        B: T::chunk_get(PL_B, o) & mask,
+        R: T::chunk_get(PL_R, o) & mask,
+        G: T::chunk_get(PL_G, o) & mask,
+        E: T::chunk_get(PL_E, o) & mask,
+    }
+}
+
+/// `VRAM_PUT_PLANAR()`
+pub fn vram_put_planar<T: Dots>(o: vram_offset_t, src: &Planar<T>) {
+    T::chunk_put(PL_B, o, src.B);
+    T::chunk_put(PL_R, o, src.R);
+    T::chunk_put(PL_G, o, src.G);
+    T::chunk_put(PL_E, o, src.E);
+}
+
+/// `vram_or_planar()`
+pub fn vram_or_planar<T: Dots>(o: vram_offset_t, src: &Planar<T>) {
+    vram_or(PL_B, o, src.B);
+    vram_or(PL_R, o, src.R);
+    vram_or(PL_G, o, src.G);
+    vram_or(PL_E, o, src.E);
+}
+
+/// `vram_or_planar_masked()`
+pub fn vram_or_planar_masked<T: Dots>(o: vram_offset_t, src: &Planar<T>, mask: T) {
+    vram_or(PL_B, o, src.B & mask);
+    vram_or(PL_R, o, src.R & mask);
+    vram_or(PL_G, o, src.G & mask);
+    vram_or(PL_E, o, src.E & mask);
+}
+
+/// `vram_or_planar_emptyopt()`
+pub fn vram_or_planar_emptyopt<T: Dots>(o: vram_offset_t, src: &Planar<T>) {
+    vram_or_emptyopt(PL_B, o, src.B);
+    vram_or_emptyopt(PL_R, o, src.R);
+    vram_or_emptyopt(PL_G, o, src.G);
+    vram_or_emptyopt(PL_E, o, src.E);
+}
+
+/// `grcg_put()`
+pub fn grcg_put<T: Dots>(o: vram_offset_t, v: T) {
+    T::chunk_put(PL_B, o, v);
+}
+
+/// `grcg_put_emptyopt()`
+pub fn grcg_put_emptyopt<T: Dots>(o: vram_offset_t, v: T) {
+    if !v.is_zero() {
+        grcg_put(o, v);
+    }
+}

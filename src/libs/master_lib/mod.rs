@@ -7,6 +7,7 @@
 
 pub mod clip;
 pub mod edges;
+pub mod file;
 pub mod graph;
 pub mod grcg;
 pub mod key;
@@ -19,6 +20,7 @@ pub mod super_;
 pub mod text;
 
 pub use clip::*;
+pub use file::*;
 pub use graph::*;
 pub use grcg::*;
 pub use key::*;

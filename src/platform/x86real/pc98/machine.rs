@@ -160,6 +160,22 @@ impl Machine {
         }
     }
 
+    /// Plain plane write on the accessed page, ignoring the GRCG.
+    pub fn vram_plane_write8_raw(&mut self, plane: usize, off: usize, data: u8) {
+        if off < PLANE_SIZE && plane < PLANE_COUNT {
+            let page = self.access_page;
+            self.vram[pidx(page, plane) + off] = data;
+        }
+    }
+
+    pub fn vram_plane_read8_raw(&self, plane: usize, off: usize) -> u8 {
+        if off < PLANE_SIZE && plane < PLANE_COUNT {
+            self.vram[pidx(self.access_page, plane) + off]
+        } else {
+            0
+        }
+    }
+
     /// CPU read of one byte from `off` of the given plane's segment on the
     /// accessed page. In GRCG TCR mode, returns a 1 for every dot whose color
     /// matches the tile.
