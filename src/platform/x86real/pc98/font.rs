@@ -66,3 +66,9 @@ pub fn cgrom_write(jis: u16, line: u8, left: bool, val: u8) {
         unsafe { GAIJI[i][(line as usize & 15) * 2 + if left { 0 } else { 1 }] = val };
     }
 }
+
+/// Left-half glyph byte of a single-byte (halfwidth) character, directly from
+/// the Shift-JIS single-byte font. Used by the text layer renderer.
+pub fn ank_read(b: u8, line: usize) -> u8 {
+    FONT8[(b as usize) * 16 + (line & 15)]
+}

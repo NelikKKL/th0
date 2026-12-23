@@ -42,8 +42,11 @@ pub struct Machine {
     /// 4-bit R, G, B per hardware palette entry.
     pub pal_hw: [[u8; 3]; COLOR_COUNT],
 
-    pub tram_code: [u16; TRAM_W * TRAM_H],
-    pub tram_attr: [u8; TRAM_W * TRAM_H],
+    /// Text RAM: 2 bytes per cell, as at 0xA0000 (JIS) and 0xA2000 (attribute)
+    pub tram_jis: [u8; TRAM_W * TRAM_H * 2],
+    pub tram_atrb: [u8; TRAM_W * TRAM_H * 2],
+    pub text_shown: bool,
+    pub console: super::console::Console,
 
     /// RGBA, little-endian u32 per pixel (0xAABBGGRR), RES_X x RES_Y.
     pub fb: Vec<u32>,
@@ -78,8 +81,10 @@ impl Machine {
             cg_line: 0,
             pal_index: 0,
             pal_hw: [[0; 3]; COLOR_COUNT],
-            tram_code: [0x20; TRAM_W * TRAM_H],
-            tram_attr: [0xE1; TRAM_W * TRAM_H],
+            tram_jis: Self::blank_tram_jis(),
+            tram_atrb: [0xE1; TRAM_W * TRAM_H * 2],
+            text_shown: false,
+            console: super::console::Console::new(),
             fb: vec![0xFF00_0000; (RES_X as usize) * (RES_Y as usize)],
             vsync_count: 0,
         }
@@ -291,9 +296,64 @@ impl Machine {
         c
     }
 
+    fn blank_tram_jis() -> [u8; TRAM_W * TRAM_H * 2] {
+        let mut a = [0u8; TRAM_W * TRAM_H * 2];
+        for i in 0..(TRAM_W * TRAM_H) {
+            a[i * 2] = 0x20;
+        }
+        a
+    }
+
     pub fn clear_text(&mut self) {
-        self.tram_code = [0x20; TRAM_W * TRAM_H];
-        self.tram_attr = [0xE1; TRAM_W * TRAM_H];
+        self.tram_jis = Self::blank_tram_jis();
+        self.tram_atrb = [0xE1; TRAM_W * TRAM_H * 2];
+    }
+
+    /// Draws the text layer over the rendered graphics.
+    fn render_text(&mut self) {
+        for cell in 0..(TRAM_W * TRAM_H) {
+            let (cx, cy) = (cell % TRAM_W, cell / TRAM_W);
+            let atrb = self.tram_atrb[cell * 2];
+            if atrb & 1 == 0 {
+                continue; // secret
+            }
+            let (b0, b1) = (self.tram_jis[cell * 2], self.tram_jis[cell * 2 + 1]);
+            let fg: u32 = 0xFF00_0000
+                | if atrb & 0x20 != 0 { 0xFF_0000 } else { 0 } // blue
+                | if atrb & 0x40 != 0 { 0x00_00FF } else { 0 } // red
+                | if atrb & 0x80 != 0 { 0x00_FF00 } else { 0 }; // green
+            let reverse = atrb & 0x04 != 0;
+            let underline = atrb & 0x08 != 0;
+            let vline = atrb & 0x10 != 0;
+            // The glyph of this cell: 8 pixels wide, 16 rows
+            let glyph = |line: usize| -> u8 {
+                if b1 == 0 {
+                    super::font::ank_read(b0, line)
+                } else {
+                    let jis = (((b0 & 0x7F) as u16 + 0x20) << 8) | b1 as u16;
+                    super::font::cgrom_read(jis, line as u8, b0 & 0x80 == 0)
+                }
+            };
+            for line in 0..16usize {
+                let mut bits = glyph(line);
+                if underline && line == 15 {
+                    bits = 0xFF;
+                }
+                if vline {
+                    bits |= 0x08;
+                }
+                for k in 0..8usize {
+                    let on = bits & (0x80 >> k) != 0;
+                    let px = cx * 8 + k;
+                    let py = cy * 16 + line;
+                    if on != reverse {
+                        self.fb[py * (RES_X as usize) + px] = fg;
+                    } else if reverse {
+                        self.fb[py * (RES_X as usize) + px] = 0xFF00_0000;
+                    }
+                }
+            }
+        }
     }
 
     /// Converts the shown page + hardware palette into `fb`.
@@ -308,6 +368,9 @@ impl Machine {
         if !self.graph_shown {
             for px in self.fb.iter_mut() {
                 *px = 0xFF00_0000;
+            }
+            if self.text_shown {
+                self.render_text();
             }
             return;
         }
@@ -329,6 +392,9 @@ impl Machine {
                     | ((((b3 >> sh) & 1) as usize) << 3);
                 self.fb[i * 8 + bit] = pal[col];
             }
+        }
+        if self.text_shown {
+            self.render_text();
         }
     }
 

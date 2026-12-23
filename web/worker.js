@@ -15,6 +15,14 @@ let assetsBase = 'assets/';
 let vsyncStart = 0;
 let vsyncTick = 0;
 
+class ExecSignal extends Error {
+  constructor(exe) {
+    super('exec ' + exe);
+    this.exe = exe;
+  }
+}
+
+const resdata = new Map(); // id -> Uint8Array (resident data, survives exec)
 const textDecoder = new TextDecoder('utf-8');
 const fileCache = new Map(); // lowercased name -> Uint8Array | null
 
@@ -70,6 +78,33 @@ const imports = {
       if (ms > 0) Atomics.wait(sleepCell, 0, 0, ms);
     },
 
+    // DOS exec(): ends this executable and starts another one. The exception
+    // unwinds out of the wasm code; the main thread starts the next worker.
+    host_exec(namePtr, nameLen) {
+      const exe = readString(namePtr, nameLen);
+      postMessage({ type: 'exec', exe });
+      throw new ExecSignal(exe);
+    },
+
+    host_resdata_get(idPtr, idLen, dst, cap) {
+      const d = resdata.get(readString(idPtr, idLen));
+      if (!d) return -1;
+      if (cap > 0) new Uint8Array(memory.buffer, dst, Math.min(cap, d.length)).set(d.subarray(0, cap));
+      return d.length;
+    },
+
+    host_resdata_set(idPtr, idLen, src, len) {
+      const id = readString(idPtr, idLen);
+      if (len < 0) {
+        resdata.delete(id);
+        postMessage({ type: 'resdata', id, bytes: null });
+      } else {
+        const bytes = new Uint8Array(memory.buffer, src, len).slice();
+        resdata.set(id, bytes);
+        postMessage({ type: 'resdata', id, bytes });
+      }
+    },
+
     host_key_group(group) {
       return group < 16 ? Atomics.load(keyBytes, group) : 0;
     },
@@ -96,6 +131,7 @@ const imports = {
 onmessage = async (e) => {
   const { canvas, sab, wasmUrl, entry } = e.data;
   assetsBase = e.data.assetsBase || assetsBase;
+  for (const [id, bytes] of e.data.resdata || []) resdata.set(id, bytes);
   try {
     keyBytes = new Uint8Array(sab, 0, 16);
     sleepCell = new Int32Array(sab, 16, 1);
@@ -108,10 +144,15 @@ onmessage = async (e) => {
     const { instance } = await WebAssembly.instantiate(bytes, imports);
     memory = instance.exports.memory;
 
+    if (typeof instance.exports[entry] !== 'function') {
+      postMessage({ type: 'error', text: `"${entry}" is not ported yet (no such export in the wasm module)` });
+      return;
+    }
     postMessage({ type: 'started' });
     instance.exports[entry](); // blocks until the "executable" exits
     postMessage({ type: 'exited' });
   } catch (err) {
+    if (err instanceof ExecSignal) return; // the main thread takes over
     postMessage({ type: 'error', text: String(err && err.stack || err) });
   }
 };

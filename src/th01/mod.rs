@@ -1,9 +1,12 @@
 pub mod common;
+pub mod core;
 pub mod formats;
 pub mod hardware;
 pub mod math;
 pub mod rank;
+pub mod resident;
 pub mod zunsoft;
 pub mod score;
 pub mod shiftjis;
+pub mod snd;
 pub mod sprites;

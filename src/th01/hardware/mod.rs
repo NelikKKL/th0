@@ -18,4 +18,6 @@ pub mod pgtrans;
 pub mod planar;
 pub mod scrollup;
 pub mod vplanset;
+pub mod text;
 pub mod vsync;
+pub mod ztext;

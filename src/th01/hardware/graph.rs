@@ -1,8 +1,6 @@
 //! Port of th01/hardware/graph.cpp (+ graph.h, palette.h)
 //!
 //! TODO(port):
-//!  * The resident palette only lives inside this wasm instance; it is not
-//!    carried over from one executable to the next yet.
 //!  * `graph_r_lineloop_put()` / `graph_r_lineloop_unput()` are declared in
 //!    graph.h but implemented elsewhere.
 
@@ -15,6 +13,7 @@ use super::grppsafx::*;
 use crate::platform::x86real::pc98::machine::{inportb, machine, outportb};
 use crate::shiftjis::*;
 use crate::host;
+use crate::libs::master_lib::resdata::*;
 
 pub const V_BLACK: vc2 = 0;
 pub const V_GRAY: vc2 = 1;
@@ -1029,43 +1028,36 @@ pub fn graph_move_byterect_interpage(
 // Resident palette
 // ----------------
 
-static mut RESIDENT_PALETTE: Option<Palette4> = None;
+fn respal_bytes() -> Option<Vec<u8>> {
+    resdata_exist(RESPAL_ID).filter(|b| b.len() >= 48)
+}
 
 /// Copies the resident palette to `z_Palettes` and sets all hardware colors.
 /// Returns 0 on success, 1 on failure.
 pub fn z_respal_get_show() -> i16 {
-    unsafe {
-        match RESIDENT_PALETTE {
-            Some(pal) => {
-                for i in 0..COLOR_COUNT {
-                    z_palette_set_show(i as vc2, pal[i].r as i16, pal[i].g as i16, pal[i].b as i16);
-                }
-                0
+    match respal_bytes() {
+        Some(b) => {
+            for i in 0..COLOR_COUNT {
+                z_palette_set_show(i as vc2, b[i * 3] as i8 as i16, b[i * 3 + 1] as i8 as i16, b[i * 3 + 2] as i8 as i16);
             }
-            None => 1,
+            0
         }
+        None => 1,
     }
 }
 
 /// Copies `z_Palettes` to the resident palette. Returns 0 on success, 1 on
-/// failure. (Fails until a resident palette exists, like in the original.)
+/// failure (there is no resident palette).
 pub fn z_respal_set() -> i16 {
+    if respal_bytes().is_none() {
+        return 1;
+    }
+    let mut b = Vec::with_capacity(48);
     unsafe {
-        match RESIDENT_PALETTE.as_mut() {
-            Some(pal) => {
-                *pal = z_Palettes;
-                0
-            }
-            None => 1,
+        for i in 0..COLOR_COUNT {
+            b.extend_from_slice(&[z_Palettes[i].r as u8, z_Palettes[i].g as u8, z_Palettes[i].b as u8]);
         }
     }
-}
-
-/// Web-only stand-in for master.lib's `respal_create()`.
-pub fn respal_create() {
-    unsafe {
-        if RESIDENT_PALETTE.is_none() {
-            RESIDENT_PALETTE = Some(z_Palettes);
-        }
-    }
+    resdata_store(RESPAL_ID, &b);
+    0
 }

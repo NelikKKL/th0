@@ -14,6 +14,9 @@ mod imp {
         fn host_present(ptr: *const u32, w: u32, h: u32);
         fn host_wait_vsync();
         fn host_sleep(ms: u32);
+        fn host_exec(name_ptr: *const u8, name_len: u32);
+        fn host_resdata_get(id_ptr: *const u8, id_len: u32, dst: *mut u8, cap: u32) -> i32;
+        fn host_resdata_set(id_ptr: *const u8, id_len: u32, src: *const u8, len: i32);
         fn host_key_group(group: u32) -> u32;
         fn host_log(ptr: *const u8, len: u32);
         fn host_file_size(name_ptr: *const u8, name_len: u32) -> i32;
@@ -34,6 +37,34 @@ mod imp {
     }
     pub fn sleep_ms(ms: u32) {
         unsafe { host_sleep(ms) }
+    }
+    /// Asks the host to start another executable. The JS import throws and
+    /// never returns.
+    pub fn exec(name: &str) -> ! {
+        unsafe { host_exec(name.as_ptr(), name.len() as u32) };
+        unreachable!("host_exec returned")
+    }
+    /// DOS `exit()`: same as `exec`, with an empty name.
+    pub fn exec_exit(code: i32) -> ! {
+        let _ = code;
+        exec("")
+    }
+    /// Reads the resident data block `id` (-1 if there is none).
+    pub fn resdata_get(id: &str) -> Option<Vec<u8>> {
+        let n = unsafe { host_resdata_get(id.as_ptr(), id.len() as u32, core::ptr::null_mut(), 0) };
+        if n < 0 {
+            return None;
+        }
+        let mut buf = vec![0u8; n as usize];
+        unsafe { host_resdata_get(id.as_ptr(), id.len() as u32, buf.as_mut_ptr(), n as u32) };
+        Some(buf)
+    }
+    /// Stores the resident data block `id`; `None` frees it.
+    pub fn resdata_set(id: &str, data: Option<&[u8]>) {
+        match data {
+            Some(d) => unsafe { host_resdata_set(id.as_ptr(), id.len() as u32, d.as_ptr(), d.len() as i32) },
+            None => unsafe { host_resdata_set(id.as_ptr(), id.len() as u32, core::ptr::null(), -1) },
+        }
     }
     pub fn key_group(group: u32) -> u32 {
         unsafe { host_key_group(group) }
@@ -66,6 +97,51 @@ mod imp {
     pub fn present(_fb: &[u32], _w: u32, _h: u32) {}
     pub fn wait_vsync() {}
     pub fn sleep_ms(_ms: u32) {}
+
+    use std::collections::HashMap;
+    static mut LAST_EXEC: Option<String> = None;
+    static mut RESDATA: Option<HashMap<String, Vec<u8>>> = None;
+
+    /// Native stand-in: records the request and unwinds, so that tests can
+    /// catch it with `catch_unwind` and look at `last_exec()`.
+    pub fn exec(name: &str) -> ! {
+        unsafe { LAST_EXEC = Some(name.to_string()) };
+        std::panic::panic_any(ExecRequest(name.to_string()))
+    }
+
+    pub fn exec_exit(code: i32) -> ! {
+        let _ = code;
+        exec("")
+    }
+
+    /// The payload of the panic that `exec()` raises on native targets.
+    #[derive(Debug)]
+    pub struct ExecRequest(pub String);
+
+    pub fn last_exec() -> Option<String> {
+        unsafe { LAST_EXEC.clone() }
+    }
+
+    fn store() -> &'static mut HashMap<String, Vec<u8>> {
+        unsafe { RESDATA.get_or_insert_with(HashMap::new) }
+    }
+    pub fn resdata_get(id: &str) -> Option<Vec<u8>> {
+        store().get(id).cloned()
+    }
+    pub fn resdata_set(id: &str, data: Option<&[u8]>) {
+        match data {
+            Some(d) => {
+                store().insert(id.to_string(), d.to_vec());
+            }
+            None => {
+                store().remove(id);
+            }
+        }
+    }
+    /// For tests: forgets all resident data, like a reboot.
+    pub fn resdata_clear() {
+        store().clear();
+    }
     pub fn key_group(_group: u32) -> u32 {
         0
     }
@@ -100,6 +176,9 @@ mod imp {
 }
 
 pub use imp::*;
+
+/// Called before the process ends or another executable is started.
+/// (Nothing to flush: resident data is stored as soon as it's set.)
 
 /// Reads a whole file from the assets folder (DOS-style, case-insensitive name).
 pub fn file_read_all(name: &str) -> Option<Vec<u8>> {

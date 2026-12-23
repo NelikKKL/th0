@@ -106,3 +106,8 @@ impl std::ops::IndexMut<usize> for Palette4 {
 }
 
 pub use crate::shiftjis::shiftjis_t;
+
+// Text RAM
+pub type tram_x_t = i16;
+pub type tram_y_t = i16;
+pub type sshiftjis_t = u8;

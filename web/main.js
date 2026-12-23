@@ -75,6 +75,50 @@ addEventListener('keydown', (e) => onKey(true, e));
 addEventListener('keyup', (e) => onKey(false, e));
 addEventListener('blur', () => { for (let i = 0; i < 16; i++) Atomics.store(keyBytes, i, 0); });
 
+// Executables of the original game, and the wasm export that runs each one.
+const ENTRIES = { zunsoft: 'zunsoft_main', op: 'op_main', reiiden: 'reiiden_main', fuuin: 'fuuin_main' };
+
+const resdata = new Map(); // resident data that survives exec(), see worker.js
+let worker = null;
+
+function startExe(entry) {
+  if (worker) worker.terminate();
+  // A canvas can only be transferred once: use a fresh one for every executable.
+  const old = $('screen');
+  const canvas = old.cloneNode(false);
+  old.replaceWith(canvas);
+  const offscreen = canvas.transferControlToOffscreen();
+
+  worker = new Worker('worker.js');
+  const me = worker;
+  worker.onmessage = (e) => {
+    if (me !== worker) return;
+    const d = e.data;
+    if (d.type === 'log') log(d.text);
+    else if (d.type === 'started') statusEl.textContent = `Работает: ${entry}`;
+    else if (d.type === 'resdata') { if (d.bytes) resdata.set(d.id, d.bytes); else resdata.delete(d.id); }
+    else if (d.type === 'exec' && d.exe === '') {
+      running = false;
+      statusEl.textContent = 'Программа завершена (exit). Перезагрузи страницу для повторного запуска.';
+    }
+    else if (d.type === 'exec') {
+      const next = ENTRIES[d.exe.toLowerCase()];
+      log(`exec ${d.exe}`);
+      if (next) startExe(next);
+      else { running = false; statusEl.textContent = `Неизвестная программа: ${d.exe}`; }
+    }
+    else if (d.type === 'exited') { running = false; statusEl.textContent = 'Завершено. Перезагрузи страницу для повторного запуска.'; }
+    else if (d.type === 'error') { running = false; statusEl.textContent = 'Ошибка'; log('ERROR: ' + d.text); }
+  };
+  worker.onerror = (e) => { running = false; statusEl.textContent = 'Ошибка воркера'; log('WORKER ERROR: ' + e.message); };
+  running = true;
+  statusEl.textContent = 'Загрузка…';
+  worker.postMessage({
+    canvas: offscreen, sab, wasmUrl: 'th01_web.wasm', assetsBase: 'assets/', entry,
+    resdata: [...resdata.entries()],
+  }, [offscreen]);
+}
+
 $('start').onclick = () => {
   if (!crossOriginIsolated) {
     statusEl.textContent = 'Нет cross-origin isolation: запусти через tools/serve.py (нужны COOP/COEP).';
@@ -82,20 +126,7 @@ $('start').onclick = () => {
   }
   $('start').disabled = true;
   $('exe').disabled = true;
-  const entry = $('exe').value;
-  const offscreen = $('screen').transferControlToOffscreen();
-  const worker = new Worker('worker.js');
-  worker.onmessage = (e) => {
-    const d = e.data;
-    if (d.type === 'log') log(d.text);
-    else if (d.type === 'started') statusEl.textContent = 'Работает. Любая клавиша завершает логотип.';
-    else if (d.type === 'exited') { running = false; statusEl.textContent = 'Завершено. Перезагрузи страницу для повторного запуска.'; }
-    else if (d.type === 'error') { running = false; statusEl.textContent = 'Ошибка'; log('ERROR: ' + d.text); }
-  };
-  worker.onerror = (e) => { running = false; statusEl.textContent = 'Ошибка воркера'; log('WORKER ERROR: ' + e.message); };
-  running = true;
-  statusEl.textContent = 'Загрузка…';
-  worker.postMessage({ canvas: offscreen, sab, wasmUrl: 'th01_web.wasm', assetsBase: 'assets/', entry }, [offscreen]);
+  startExe($('exe').value);
 };
 
 if (!crossOriginIsolated) {

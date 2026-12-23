@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 39 done, 8 partial, 97 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 11%).
+**Итого:** 44 done, 9 partial, 91 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 13%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -47,9 +47,9 @@
 | `palette_settone` | done | src/libs/master_lib/palette.rs |
 | `tone_black` | done | src/libs/master_lib/palette.rs |
 | `tone_100` | done | src/libs/master_lib/palette.rs |
-| `respal_create` | todo |  |
-| `respal_free` | todo |  |
-| `resdata_free` | todo |  |
+| `respal_create` | done | src/libs/master_lib/resdata.rs |
+| `respal_free` | done | src/libs/master_lib/resdata.rs |
+| `resdata_free` | done | src/libs/master_lib/resdata.rs |
 | `super_entry_bfnt` | done | src/libs/master_lib/super_.rs |
 | `super_free` | done | src/libs/master_lib/super_.rs |
 | `super_put_8` | done | src/libs/master_lib/super_.rs |
@@ -82,7 +82,7 @@
 | `main_19` (.cpp) | 114 | todo |
 | `op_01` (.cpp) | 875 | todo |
 | `rank` (.h) | 39 | done |
-| `resident` (.hpp) | 120 | todo |
+| `resident` (.hpp) | 120 | done |
 | `score` (.h) | 6 | done |
 | `v_colors` (.hpp) | 8 | todo |
 | `zunsoft` (.cpp) | 262 | done |
@@ -91,8 +91,8 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `initexit` (.cpp+.hpp) | 101 | todo |
-| `resstuff` (.cpp+.hpp) | 96 | todo |
+| `initexit` (.cpp+.hpp) | 101 | done |
+| `resstuff` (.cpp+.hpp) | 96 | done |
 
 ### `th01/end/`
 
@@ -150,11 +150,11 @@
 | `pgtrans` (.cpp+.hpp) | 132 | done |
 | `planar` (.h) | 16 | done |
 | `scrollup` (.cpp+.hpp) | 55 | done |
-| `text` (.h) | 37 | todo |
+| `text` (.h) | 37 | done |
 | `tram_x16` (.cpp+.hpp) | 156 | todo |
 | `vplanset` (.cpp+.h) | 14 | done |
 | `vsync` (.cpp+.hpp) | 108 | done |
-| `ztext` (.cpp+.hpp) | 251 | todo |
+| `ztext` (.cpp+.hpp) | 251 | done |
 
 ### `th01/hiscore/`
 
@@ -277,7 +277,7 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `mdrv2` (.cpp+.h) | 177 | todo |
+| `mdrv2` (.cpp+.h) | 177 | partial |
 
 ### `th01/sprites/`
 
