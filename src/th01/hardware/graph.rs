@@ -1,8 +1,6 @@
 //! Port of th01/hardware/graph.cpp (+ graph.h, palette.h)
 //!
 //! TODO(port):
-//!  * `graph_putsa_fx()` and the grppsafx.cpp glyph code: need a font for the
-//!    CG ROM replacement.
 //!  * The resident palette only lives inside this wasm instance; it is not
 //!    carried over from one executable to the next yet.
 //!  * `graph_r_lineloop_put()` / `graph_r_lineloop_unput()` are declared in
@@ -13,7 +11,9 @@ use super::grcg::grcg_off;
 use super::vsync::z_vsync_wait;
 use crate::pc98::*;
 use crate::planar::*;
-use crate::platform::x86real::pc98::machine::{machine, outportb};
+use super::grppsafx::*;
+use crate::platform::x86real::pc98::machine::{inportb, machine, outportb};
+use crate::shiftjis::*;
 use crate::host;
 
 pub const V_BLACK: vc2 = 0;
@@ -811,6 +811,154 @@ pub fn text_extent_fx(col_and_fx: i16, str_: &[shiftjis_t]) -> pixel_t {
         ret += spacing;
     }
     ret - spacing
+}
+
+// Text
+// ----
+
+// Shared parts from all graph_putsa_fx() implementations (grppsafx.cpp)
+
+/// `apply_weight()`
+fn apply_weight(row_in: u16, weight: i16) -> u16 {
+    fn glyph_double(row: &mut u16, tmp: &mut u16) {
+        *tmp = *row;
+        *row |= (*tmp).wrapping_shl(1);
+    }
+    let mut row_out = row_in;
+    let mut row_tmp: u16 = 0;
+    match weight {
+        WEIGHT_HEAVY => glyph_double(&mut row_out, &mut row_tmp),
+        WEIGHT_BLACK | WEIGHT_BOLD => {
+            if weight == WEIGHT_BLACK {
+                glyph_double(&mut row_out, &mut row_tmp);
+            }
+            glyph_double(&mut row_out, &mut row_tmp);
+            row_tmp ^= row_out;
+            row_out &= !(row_tmp.wrapping_shl(1));
+        }
+        _ => {}
+    }
+    row_out
+}
+
+/// Puts the given NUL-terminated (or slice-terminated) Shift-JIS `str_` onto
+/// the graphics RAM at the given position, with the given graphics color and
+/// effect.
+///
+/// ZUN bug: The left shifts and additions in `apply_weight()` can generate new
+/// dots to the left of the glyph, which are cut off. A bold glyph can (and with
+/// FX_WEIGHT_BLACK, actually does) extend into the VRAM byte to the left of the
+/// calculated offset.
+pub fn graph_putsa_fx(left: screen_x_t, top: vram_y_t, col_and_fx: i16, str_: &[shiftjis_t]) {
+    let mut x: screen_x_t = left;
+    let weight = fx_weight_from(col_and_fx);
+    let spacing = fx_spacing_from(col_and_fx);
+    let clear_bg = (col_and_fx & FX_CLEAR_BG) != 0;
+    let underline = (col_and_fx & FX_UNDERLINE) != 0;
+    let reverse = (col_and_fx & FX_REVERSE) != 0;
+
+    if clear_bg {
+        let w = text_extent_fx(col_and_fx, str_);
+        if underline {
+            z_grcg_boxfill(x, top, x + w - 1, top + GLYPH_H + 1, 0);
+            graph_r_hline(x, x + w - 1, top + GLYPH_H + 1, V_WHITE);
+        } else {
+            z_grcg_boxfill(x, top, x + w - 1, top + GLYPH_H - 1, 0);
+        }
+    } else if underline {
+        let w = text_extent_fx(col_and_fx, str_);
+        graph_r_hline(x, x + w - 1, top + GLYPH_H + 1, V_WHITE);
+    }
+
+    grcg_setcolor_rmw(col_and_fx as vc2);
+    outportb(0x68, 0xB); // CG ROM dot access
+
+    let mut p: usize = 0;
+    while p < str_.len() && str_[p] != 0 {
+        let mut vram_offset: vram_offset_t = vram_offset_muldiv(x, top);
+        let first_bit: i16 = x.rem_euclid(BYTE_DOTS);
+
+        // get_glyph()
+        let b0 = str_[p];
+        let b1 = if p + 1 < str_.len() { str_[p + 1] } else { 0 };
+        let codepoint: jis_t;
+        if ismbblead(b0) {
+            codepoint = mbcjmstojis(((b0 as u16) << 8) + b1 as u16);
+            p += 2;
+        } else if ismbbkana(b0) {
+            codepoint = b0 as u16 + 0x2980;
+            p += 1;
+        } else if isgraph(b0) {
+            codepoint = b0 as u16 + 0x2900;
+            p += 1;
+        } else {
+            // TH03's win messages rely on control characters being filtered
+            // to halfwidth spaces here.
+            codepoint = 0x2B21;
+            p += 1;
+        }
+
+        // ZUN landmine: This still gets executed if _mbcjmstojis() returned
+        // 0x0000 for an illegal Shift-JIS codepoint. In that case, the
+        // codepoint calculation overflows to 0xE0, which reliably returns the
+        // `=` from NEC's single-byte JIS X 0201 extensions.
+        outportb(0xA1, (codepoint & 0xFF) as u8);
+        outportb(0xA3, ((codepoint >> 8) as u8).wrapping_sub(0x20));
+        let mut glyph = [0u16; GLYPH_H as usize];
+        let fullwidth: bool;
+        if (0x2921..=0x2B7E).contains(&codepoint) {
+            if left_ok(x, GLYPH_HALF_W) {
+                for line in 0..(GLYPH_H as usize) {
+                    outportb(0xA5, line as u8 | 0x20);
+                    glyph[line] = (inportb(0xA9) as u16) << 8;
+                }
+                fullwidth = false;
+            } else {
+                break;
+            }
+        } else if left_ok(x, GLYPH_FULL_W) {
+            for line in 0..(GLYPH_H as usize) {
+                outportb(0xA5, line as u8 | 0x20);
+                glyph[line] = (inportb(0xA9) as u16) << 8;
+                outportb(0xA5, line as u8);
+                glyph[line] += inportb(0xA9) as u16;
+            }
+            fullwidth = true;
+        } else {
+            break;
+        }
+
+        for line in 0..(GLYPH_H as usize) {
+            let mut glyph_row = apply_weight(glyph[line], weight);
+            if reverse {
+                glyph_row ^= if fullwidth { 0xFFFF } else { 0xFF00 };
+            }
+            // put_row_and_advance()
+            if first_bit != 0 {
+                grcg_put8(vram_offset, (glyph_row >> (first_bit + BYTE_DOTS)) as u8);
+                grcg_put8(vram_offset.wrapping_add(1), (glyph_row >> first_bit) as u8);
+                grcg_put8(vram_offset.wrapping_add(2), (glyph_row << (BYTE_DOTS - first_bit)) as u8);
+            } else {
+                grcg_put8(vram_offset, (glyph_row >> BYTE_DOTS) as u8);
+                grcg_put8(vram_offset.wrapping_add(1), glyph_row as u8);
+            }
+            vram_offset = vram_offset.wrapping_add(ROW_SIZE as i16);
+        }
+
+        // advance_left()
+        if fullwidth {
+            x += GLYPH_HALF_W;
+        }
+        x += spacing + GLYPH_HALF_W;
+    }
+
+    outportb(0x68, 0xA); // CG ROM code access
+    grcg_off_func();
+}
+
+#[inline]
+fn left_ok(x: screen_x_t, glyph_w: i16) -> bool {
+    x <= (RES_X - glyph_w)
 }
 
 // Blitting

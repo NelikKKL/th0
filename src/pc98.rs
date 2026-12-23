@@ -105,4 +105,4 @@ impl std::ops::IndexMut<usize> for Palette4 {
     fn index_mut(&mut self, col: usize) -> &mut RGB4 { &mut self.colors[col] }
 }
 
-pub type shiftjis_t = u8;
+pub use crate::shiftjis::shiftjis_t;

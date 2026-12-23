@@ -33,6 +33,11 @@ pub struct Machine {
     pub egc_mask: u16,
     pub egc_latch: [u16; PLANE_COUNT],
 
+    /// CG ROM access (ports 0xA1, 0xA3, 0xA5)
+    pub cg_code_lo: u8,
+    pub cg_code_hi: u8,
+    pub cg_line: u8,
+
     pub pal_index: usize,
     /// 4-bit R, G, B per hardware palette entry.
     pub pal_hw: [[u8; 3]; COLOR_COUNT],
@@ -68,6 +73,9 @@ impl Machine {
             egc_regs: [0; 8],
             egc_mask: 0xFFFF,
             egc_latch: [0; PLANE_COUNT],
+            cg_code_lo: 0,
+            cg_code_hi: 0,
+            cg_line: 0,
             pal_index: 0,
             pal_hw: [[0; 3]; COLOR_COUNT],
             tram_code: [0x20; TRAM_W * TRAM_H],
@@ -95,6 +103,13 @@ impl Machine {
                 0x04 if self.mode_change => self.egc_enabled = false,
                 _ => {}
             },
+            0xA1 => self.cg_code_lo = val,
+            0xA3 => self.cg_code_hi = val,
+            0xA5 => self.cg_line = val,
+            0xA9 => {
+                // Writes only reach the gaiji RAM
+                super::font::cgrom_write(self.jis_code(), self.cg_line & 0x0F, self.cg_line & 0x20 != 0, val);
+            }
             0xA4 => self.show_page = (val & 1) as usize,
             0xA6 => self.access_page = (val & 1) as usize,
             0xA8 => self.pal_index = (val & 15) as usize,
@@ -104,6 +119,19 @@ impl Machine {
             // 0x6A (graphics mode flip-flops), 0x5F (wait), 0x64 (vsync
             // trigger), ... have no effect here.
             _ => {}
+        }
+    }
+
+    /// The JIS code selected through ports 0xA1 and 0xA3.
+    pub fn jis_code(&self) -> u16 {
+        (((self.cg_code_hi as u16) + 0x20) << 8 | self.cg_code_lo as u16) & 0xFFFF
+    }
+
+    /// Port input.
+    pub fn inportb(&mut self, port: u16) -> u8 {
+        match port {
+            0xA9 => super::font::cgrom_read(self.jis_code(), self.cg_line & 0x0F, self.cg_line & 0x20 != 0),
+            _ => 0,
         }
     }
 
@@ -304,6 +332,12 @@ impl Machine {
         }
     }
 
+    /// Shows the current frame right away, without waiting for a vsync.
+    pub fn present(&mut self) {
+        self.render();
+        host::present(&self.fb, RES_X as u32, RES_Y as u32);
+    }
+
     /// Blocks until the next vertical blanking, then shows the current frame.
     pub fn wait_vsync(&mut self) {
         host::wait_vsync();
@@ -327,6 +361,10 @@ pub fn machine_reset() {
 
 pub fn outportb(port: u16, val: u8) {
     machine().outportb(port, val);
+}
+
+pub fn inportb(port: u16) -> u8 {
+    machine().inportb(port)
 }
 
 pub fn outportw(port: u16, val: u16) {

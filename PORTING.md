@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 32 done, 7 partial, 105 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 10%).
+**Итого:** 39 done, 8 partial, 97 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 11%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -136,18 +136,18 @@
 | `frmdelay` (.cpp+.h) | 9 | done |
 | `graph` (.cpp+.h) | 1174 | partial |
 | `grcg` (.hpp) | 11 | done |
-| `grcg8x8m` (.cpp+.hpp) | 32 | todo |
+| `grcg8x8m` (.cpp+.hpp) | 32 | done |
 | `grp2xscs` (.cpp+.hpp) | 109 | todo |
-| `grp_text` (.cpp+.hpp) | 52 | todo |
-| `grph1to0` (.cpp+.hpp) | 35 | todo |
-| `grpinv32` (.cpp+.hpp) | 102 | todo |
-| `grppfnfx` (.cpp) | 36 | todo |
-| `grppsafx` (.cpp+.h) | 192 | todo |
+| `grp_text` (.cpp+.hpp) | 52 | done |
+| `grph1to0` (.cpp+.hpp) | 35 | done |
+| `grpinv32` (.cpp+.hpp) | 102 | partial |
+| `grppfnfx` (.cpp) | 36 | done |
+| `grppsafx` (.cpp+.h) | 192 | done |
 | `input` (.hpp) | 110 | partial |
 | `input_mf` (.cpp) | 16 | partial |
 | `input_rs` (.cpp) | 14 | todo |
 | `palette` (.h) | 144 | partial |
-| `pgtrans` (.cpp+.hpp) | 132 | todo |
+| `pgtrans` (.cpp+.hpp) | 132 | done |
 | `planar` (.h) | 16 | done |
 | `scrollup` (.cpp+.hpp) | 55 | done |
 | `text` (.h) | 37 | todo |
@@ -284,7 +284,7 @@
 | Файл | Строк | Статус |
 |---|---:|---|
 | `bonusbox` (.hpp) | 3 | todo |
-| `ileave_m` (.hpp) | 11 | todo |
+| `ileave_m` (.hpp) | 11 | done |
 | `laser_s` (.hpp) | 5 | todo |
 | `leaf` (.hpp) | 2 | todo |
 | `main_grc` (.h) | 13 | done |

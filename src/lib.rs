@@ -33,6 +33,7 @@ macro_rules! todo_stub {
 pub mod host;
 pub mod pc98;
 pub mod planar;
+pub mod shiftjis;
 pub mod platform;
 pub mod libs;
 pub mod th01;
