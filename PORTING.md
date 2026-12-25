@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 53 done, 10 partial, 81 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 17%).
+**Итого:** 59 done, 10 partial, 75 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 19%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -84,7 +84,7 @@
 | `rank` (.h) | 39 | done |
 | `resident` (.hpp) | 120 | done |
 | `score` (.h) | 6 | done |
-| `v_colors` (.hpp) | 8 | todo |
+| `v_colors` (.hpp) | 8 | done |
 | `zunsoft` (.cpp) | 262 | done |
 
 ### `th01/core/`
@@ -173,8 +173,8 @@
 | `entity` (.hpp) | 24 | todo |
 | `extend` (.cpp+.hpp) | 25 | todo |
 | `hiscore` (.cpp+.hpp) | 10 | todo |
-| `particle` (.cpp+.hpp) | 192 | todo |
-| `playfld` (.hpp) | 58 | todo |
+| `particle` (.cpp+.hpp) | 192 | done |
+| `playfld` (.hpp) | 58 | done |
 | `select_r` (.cpp) | 38 | todo |
 | `shape` (.cpp+.hpp) | 302 | todo |
 | `spawnray` (.hpp) | 33 | todo |
@@ -195,7 +195,7 @@
 | `entity_a` (.cpp+.hpp) | 1139 | todo |
 | `hit` (.cpp) | 91 | todo |
 | `nop` (.cpp) | 5 | todo |
-| `palette` (.cpp+.hpp) | 30 | todo |
+| `palette` (.cpp+.hpp) | 30 | done |
 
 ### `th01/main/bullet/`
 
@@ -212,7 +212,7 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `hp` (.cpp+.hpp) | 184 | todo |
+| `hp` (.cpp+.hpp) | 184 | done |
 | `hud` (.cpp+.hpp) | 538 | todo |
 | `menu` (.cpp+.hpp) | 280 | todo |
 
@@ -236,7 +236,7 @@
 |---|---:|---|
 | `card` (.cpp+.hpp) | 248 | todo |
 | `item` (.cpp+.hpp) | 446 | todo |
-| `palette` (.cpp+.hpp) | 17 | todo |
+| `palette` (.cpp+.hpp) | 17 | done |
 | `stageobj` (.cpp+.hpp) | 1256 | todo |
 | `stages` (.hpp) | 36 | todo |
 | `timer` (.cpp+.hpp) | 228 | todo |

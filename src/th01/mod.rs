@@ -12,3 +12,4 @@ pub mod score;
 pub mod shiftjis;
 pub mod snd;
 pub mod sprites;
+pub mod v_colors;
