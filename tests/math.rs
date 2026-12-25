@@ -221,7 +221,10 @@ fn overlap_helpers() {
     // The "fast" variants compare unsigned: a negative distance is huge
     assert!(overlap_1d_fast(10, 10, 16));
     assert!(overlap_1d_fast(10, 17, 16));
-    assert!(!overlap_1d_fast(10, 18, 16));
+    // p2 - p1 is accepted in -7..=8 for an extent of 16
+    assert!(overlap_1d_fast(10, 18, 16));
+    assert!(!overlap_1d_fast(10, 19, 16));
+    assert!(overlap_1d_fast(10, 3, 16));
     assert!(!overlap_1d_fast(10, 2, 16));
     assert!(!overlap_1d_fast(-100, 100, 16));
 
@@ -260,7 +263,9 @@ fn number_to_string_functions() {
     str_right_aligned_from_uint16(&mut buf, 7, 3);
     assert_eq!(cstr(&buf), "  7");
     str_right_aligned_from_uint16(&mut buf, 1234, 3);
-    assert_eq!(cstr(&buf), "234", "only the lowest digits fit");
+    // ZUN quirk: the first "digit" is the whole quotient (12), and
+    // '0' + 12 is '<'
+    assert_eq!(cstr(&buf), "<34", "too narrow a width garbles the first digit");
     // Not really sprintf("%*u"): zero is never a digit, as nothing precedes it
     str_right_aligned_from_uint16(&mut buf, 0, 3);
     assert_eq!(cstr(&buf), "   ");
