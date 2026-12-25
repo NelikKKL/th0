@@ -10,6 +10,8 @@ pub type screen_y_t = i16;
 pub type vram_x_t = i16;
 pub type vram_y_t = i16;
 pub type page_t = bool;
+pub type pixel_delta_8_t = i8;
+pub type pixel_length_8_t = u8;
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub struct point_t {
@@ -111,3 +113,9 @@ pub use crate::shiftjis::shiftjis_t;
 pub type tram_x_t = i16;
 pub type tram_y_t = i16;
 pub type sshiftjis_t = u8;
+
+/// `shiftjis_w(literal)`: width of a Shift-JIS string in pixels, assuming
+/// every byte takes up half a glyph. (`literal` is UTF-8 here.)
+pub fn shiftjis_w(literal: &str) -> pixel_t {
+    (crate::shiftjis::sjis(literal).len() as pixel_t) * GLYPH_HALF_W
+}

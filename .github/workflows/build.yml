@@ -28,4 +28,4 @@ jobs:
         with:
           name: th01-web
           path: dist/
-          retention-days: 14
+          retention-days: 1

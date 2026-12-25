@@ -31,7 +31,7 @@ pub const DM_OFF: debug_mode_t = 0;
 pub const DM_TEST: debug_mode_t = 1;
 pub const DM_FULL: debug_mode_t = 3;
 
-pub type pellet_speed_t = i16;
+pub use crate::th01::main::bullet::pellet_s::pellet_speed_t;
 
 pub const RES_ID: &str = "ReiidenConfig";
 

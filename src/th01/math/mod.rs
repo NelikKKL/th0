@@ -1,2 +1,9 @@
+pub mod clamp;
+pub mod digit;
+pub mod dir;
+pub mod overlap;
 pub mod polar;
+pub mod str_val;
+pub mod subpixel;
+pub mod vector;
 pub mod wave;

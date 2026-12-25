@@ -46,3 +46,10 @@ pub extern "C" fn zunsoft_main() {
     host::init();
     th01::zunsoft::main();
 }
+
+/// Entry point of OP.EXE (th01/op_01.cpp): title screen and menus.
+#[no_mangle]
+pub extern "C" fn op_main() {
+    host::init();
+    th01::op_01::main();
+}

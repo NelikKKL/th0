@@ -9,6 +9,7 @@ const VSYNC_MS = 1000 / VSYNC_HZ;
 let ctx = null;
 let memory = null;
 let keyBytes = null;
+let keyEvents = null;
 let sleepCell = null;
 let assetsBase = 'assets/';
 
@@ -25,6 +26,7 @@ class ExecSignal extends Error {
 const resdata = new Map(); // id -> Uint8Array (resident data, survives exec)
 const textDecoder = new TextDecoder('utf-8');
 const fileCache = new Map(); // lowercased name -> Uint8Array | null
+const savedFiles = new Map(); // files the game wrote (score, config), lowercased name -> Uint8Array
 
 function readString(ptr, len) {
   return textDecoder.decode(new Uint8Array(memory.buffer, ptr, len));
@@ -32,6 +34,7 @@ function readString(ptr, len) {
 
 function loadFile(name) {
   const key = name.toLowerCase();
+  if (savedFiles.has(key)) return savedFiles.get(key);
   if (fileCache.has(key)) return fileCache.get(key);
   let data = null;
   try {
@@ -105,6 +108,17 @@ const imports = {
       }
     },
 
+    host_key_events() {
+      return Atomics.load(keyEvents, 0) >>> 0;
+    },
+
+    host_file_save(namePtr, nameLen, src, len) {
+      const name = readString(namePtr, nameLen);
+      const bytes = new Uint8Array(memory.buffer, src, len).slice();
+      savedFiles.set(name.toLowerCase(), bytes);
+      postMessage({ type: 'savefile', name, bytes });
+    },
+
     host_key_group(group) {
       return group < 16 ? Atomics.load(keyBytes, group) : 0;
     },
@@ -135,6 +149,8 @@ onmessage = async (e) => {
   try {
     keyBytes = new Uint8Array(sab, 0, 16);
     sleepCell = new Int32Array(sab, 16, 1);
+    keyEvents = new Int32Array(sab, 20, 1);
+    for (const [name, bytes] of e.data.savedFiles || []) savedFiles.set(name.toLowerCase(), bytes);
     canvas.width = SCREEN_W;
     canvas.height = SCREEN_H;
     ctx = canvas.getContext('2d', { alpha: false });

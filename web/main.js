@@ -4,8 +4,10 @@
 // Shared memory layout (see worker.js):
 //   bytes 0..15  : PC-98 key groups (bit mask of held keys per group)
 //   bytes 16..19 : Int32 cell used only for Atomics.wait() sleeping
+//   bytes 20..23 : Int32 counter of keystrokes (the BIOS keyboard buffer)
 const sab = new SharedArrayBuffer(64);
 const keyBytes = new Uint8Array(sab, 0, 16);
+const keyEvents = new Int32Array(sab, 20, 1);
 
 // KeyboardEvent.code -> [PC-98 key group, bit], see
 // platform/x86real/pc98/keyboard.hpp in ReC98.
@@ -68,6 +70,8 @@ function onKey(down, e) {
   const m = KEYMAP[e.code];
   if (!m || BROWSER_KEYS.has(e.code) || e.metaKey) return;
   e.preventDefault();
+  // Modifier keys (group 14) don't produce keystrokes
+  if (down && m[0] !== 14 && !e.repeat) Atomics.add(keyEvents, 0, 1);
   if (down) Atomics.or(keyBytes, m[0], m[1]);
   else Atomics.and(keyBytes, m[0], ~m[1] & 0xFF);
 }
@@ -79,6 +83,18 @@ addEventListener('blur', () => { for (let i = 0; i < 16; i++) Atomics.store(keyB
 const ENTRIES = { zunsoft: 'zunsoft_main', op: 'op_main', reiiden: 'reiiden_main', fuuin: 'fuuin_main' };
 
 const resdata = new Map(); // resident data that survives exec(), see worker.js
+
+// Files written by the game (score files, configuration) persist in localStorage.
+const FILE_PREFIX = 'th01file:';
+const savedFiles = new Map();
+const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+try {
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith(FILE_PREFIX)) savedFiles.set(k.slice(FILE_PREFIX.length), unb64(localStorage.getItem(k)));
+  }
+} catch (e) { /* storage unavailable: files only live until reload */ }
 let worker = null;
 
 function startExe(entry) {
@@ -96,6 +112,10 @@ function startExe(entry) {
     const d = e.data;
     if (d.type === 'log') log(d.text);
     else if (d.type === 'started') statusEl.textContent = `Работает: ${entry}`;
+    else if (d.type === 'savefile') {
+      savedFiles.set(d.name, d.bytes);
+      try { localStorage.setItem(FILE_PREFIX + d.name, b64(d.bytes)); } catch (e) { log('could not persist ' + d.name); }
+    }
     else if (d.type === 'resdata') { if (d.bytes) resdata.set(d.id, d.bytes); else resdata.delete(d.id); }
     else if (d.type === 'exec' && d.exe === '') {
       running = false;
@@ -116,6 +136,7 @@ function startExe(entry) {
   worker.postMessage({
     canvas: offscreen, sab, wasmUrl: 'th01_web.wasm', assetsBase: 'assets/', entry,
     resdata: [...resdata.entries()],
+    savedFiles: [...savedFiles.entries()],
   }, [offscreen]);
 }
 

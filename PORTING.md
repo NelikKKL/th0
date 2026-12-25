@@ -4,27 +4,27 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 44 done, 9 partial, 91 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 13%).
+**Итого:** 53 done, 10 partial, 81 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 17%).
 
 ## master.lib / platform (asm → Rust)
 
 | Функция | Статус | Где |
 |---|---|---|
 | `irand` | done | src/libs/master_lib/random.rs |
-| `iatan2` | todo |  |
+| `iatan2` | done | src/libs/master_lib/atan.rs |
 | `isqrt` | todo |  |
 | `random_seed` | done | src/libs/master_lib/random.rs |
 | `key_start` | done | src/libs/master_lib/key.rs |
 | `key_end` | done | src/libs/master_lib/key.rs |
 | `key_beep_off` | done | src/libs/master_lib/key.rs |
 | `key_sense` | done | src/libs/master_lib/key.rs |
-| `key_sense_bios` | todo |  |
+| `key_sense_bios` | done | src/libs/master_lib/key.rs |
 | `file_ropen` | done | src/libs/master_lib/file.rs |
 | `file_read` | done | src/libs/master_lib/file.rs |
 | `file_seek` | done | src/libs/master_lib/file.rs |
 | `file_close` | done | src/libs/master_lib/file.rs |
-| `file_create` | todo |  |
-| `file_write` | todo |  |
+| `file_create` | done | src/libs/master_lib/file.rs |
+| `file_write` | done | src/libs/master_lib/file.rs |
 | `file_exist` | done | src/libs/master_lib/file.rs |
 | `graph_start` | done | src/libs/master_lib/graph.rs |
 | `graph_clear` | done | src/libs/master_lib/graph.rs |
@@ -80,7 +80,7 @@
 | `fuuin_04` (.cpp) | 125 | todo |
 | `main_01` (.cpp) | 1005 | todo |
 | `main_19` (.cpp) | 114 | todo |
-| `op_01` (.cpp) | 875 | todo |
+| `op_01` (.cpp) | 875 | done |
 | `rank` (.h) | 39 | done |
 | `resident` (.hpp) | 120 | done |
 | `score` (.h) | 6 | done |
@@ -107,7 +107,7 @@
 | Файл | Строк | Статус |
 |---|---:|---|
 | `bos` (.hpp) | 91 | done |
-| `cfg` (.hpp) | 24 | todo |
+| `cfg` (.hpp) | 24 | done |
 | `grc` (.cpp+.hpp) | 148 | done |
 | `grf` (.hpp) | 26 | done |
 | `grp` (.cpp+.h) | 175 | partial |
@@ -206,7 +206,7 @@
 | `missile` (.cpp+.hpp) | 277 | todo |
 | `pellet` (.cpp+.hpp) | 1039 | todo |
 | `pellet_c` (.cpp+.hpp) | 55 | todo |
-| `pellet_s` (.cpp+.hpp) | 49 | todo |
+| `pellet_s` (.cpp+.hpp) | 49 | partial |
 
 ### `th01/main/hud/`
 
@@ -245,14 +245,14 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `clamp` (.hpp) | 102 | todo |
-| `digit` (.hpp) | 7 | todo |
-| `dir` (.hpp) | 10 | todo |
-| `overlap` (.hpp) | 92 | todo |
+| `clamp` (.hpp) | 102 | done |
+| `digit` (.hpp) | 7 | done |
+| `dir` (.hpp) | 10 | done |
+| `overlap` (.hpp) | 92 | done |
 | `polar` (.hpp) | 50 | partial |
-| `str_val` (.cpp+.hpp) | 58 | todo |
-| `subpixel` (.hpp) | 135 | todo |
-| `vector` (.cpp+.hpp) | 24 | todo |
+| `str_val` (.cpp+.hpp) | 58 | done |
+| `subpixel` (.hpp) | 135 | done |
+| `vector` (.cpp+.hpp) | 24 | done |
 | `wave` (.hpp) | 6 | done |
 
 ### `th01/shiftjis/`

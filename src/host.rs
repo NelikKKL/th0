@@ -18,6 +18,8 @@ mod imp {
         fn host_resdata_get(id_ptr: *const u8, id_len: u32, dst: *mut u8, cap: u32) -> i32;
         fn host_resdata_set(id_ptr: *const u8, id_len: u32, src: *const u8, len: i32);
         fn host_key_group(group: u32) -> u32;
+        fn host_key_events() -> u32;
+        fn host_file_save(name_ptr: *const u8, name_len: u32, src: *const u8, len: u32);
         fn host_log(ptr: *const u8, len: u32);
         fn host_file_size(name_ptr: *const u8, name_len: u32) -> i32;
         fn host_file_read(
@@ -69,6 +71,15 @@ mod imp {
     pub fn key_group(group: u32) -> u32 {
         unsafe { host_key_group(group) }
     }
+    /// Number of keystrokes so far (what would have gone into the BIOS keyboard buffer).
+    pub fn key_events() -> u32 {
+        unsafe { host_key_events() }
+    }
+    /// Saves a file persistently (score files, configuration, ...); later
+    /// reads of the same name return it instead of the file from assets/.
+    pub fn file_save(name: &str, data: &[u8]) {
+        unsafe { host_file_save(name.as_ptr(), name.len() as u32, data.as_ptr(), data.len() as u32) }
+    }
     pub fn log(s: &str) {
         unsafe { host_log(s.as_ptr(), s.len() as u32) }
     }
@@ -95,7 +106,15 @@ mod imp {
     use std::path::PathBuf;
 
     pub fn present(_fb: &[u32], _w: u32, _h: u32) {}
-    pub fn wait_vsync() {}
+    pub fn wait_vsync() {
+        unsafe {
+            let t = TICKS;
+            TICKS += 1;
+            if let Some(h) = TICK_HOOK {
+                h(t);
+            }
+        }
+    }
     pub fn sleep_ms(_ms: u32) {}
 
     use std::collections::HashMap;
@@ -142,8 +161,44 @@ mod imp {
     pub fn resdata_clear() {
         store().clear();
     }
-    pub fn key_group(_group: u32) -> u32 {
-        0
+    static mut TEST_KEYS: [u8; 16] = [0; 16];
+    static mut TEST_KEY_EVENTS: u32 = 0;
+    static mut TICK_HOOK: Option<fn(u32)> = None;
+    static mut TICKS: u32 = 0;
+
+    pub fn key_group(group: u32) -> u32 {
+        unsafe { TEST_KEYS.get(group as usize).copied().unwrap_or(0) as u32 }
+    }
+    pub fn key_events() -> u32 {
+        unsafe { TEST_KEY_EVENTS }
+    }
+    /// For tests: the keys held in a key group.
+    pub fn test_set_keys(group: usize, mask: u8) {
+        unsafe { TEST_KEYS[group] = mask };
+    }
+    /// For tests: a keystroke was typed.
+    pub fn test_press_key() {
+        unsafe { TEST_KEY_EVENTS += 1 };
+    }
+    /// For tests: `hook(tick)` is called at every `wait_vsync()`.
+    pub fn test_set_tick_hook(hook: Option<fn(u32)>) {
+        unsafe {
+            TICK_HOOK = hook;
+            TICKS = 0;
+        }
+    }
+    pub fn file_save(name: &str, data: &[u8]) {
+        saved().insert(name.to_ascii_lowercase(), data.to_vec());
+    }
+    pub fn test_saved_file(name: &str) -> Option<Vec<u8>> {
+        saved().get(&name.to_ascii_lowercase()).cloned()
+    }
+    pub fn test_clear_saved_files() {
+        saved().clear();
+    }
+    static mut SAVED: Option<std::collections::HashMap<String, Vec<u8>>> = None;
+    fn saved() -> &'static mut std::collections::HashMap<String, Vec<u8>> {
+        unsafe { SAVED.get_or_insert_with(Default::default) }
     }
     pub fn log(s: &str) {
         eprintln!("{s}");
@@ -161,11 +216,19 @@ mod imp {
         None
     }
     pub fn file_size(name: &str) -> Option<usize> {
+        if let Some(d) = saved().get(&name.to_ascii_lowercase()) {
+            return Some(d.len());
+        }
         std::fs::metadata(resolve(name)?).ok().map(|m| m.len() as usize)
     }
     pub fn file_read(name: &str, offset: usize, dst: &mut [u8]) -> usize {
-        let Some(p) = resolve(name) else { return 0 };
-        let Ok(data) = std::fs::read(p) else { return 0 };
+        let data = if let Some(d) = saved().get(&name.to_ascii_lowercase()) {
+            d.clone()
+        } else {
+            let Some(p) = resolve(name) else { return 0 };
+            let Ok(data) = std::fs::read(p) else { return 0 };
+            data
+        };
         if offset >= data.len() {
             return 0;
         }

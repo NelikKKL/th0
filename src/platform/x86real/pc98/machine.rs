@@ -47,6 +47,8 @@ pub struct Machine {
     pub tram_atrb: [u8; TRAM_W * TRAM_H * 2],
     pub text_shown: bool,
     pub console: super::console::Console,
+    /// The BIOS data area (0000:0000 - 0000:05FF)
+    pub bios_data: [u8; 0x600],
 
     /// RGBA, little-endian u32 per pixel (0xAABBGGRR), RES_X x RES_Y.
     pub fb: Vec<u32>,
@@ -85,6 +87,7 @@ impl Machine {
             tram_atrb: [0xE1; TRAM_W * TRAM_H * 2],
             text_shown: false,
             console: super::console::Console::new(),
+            bios_data: [0; 0x600],
             fb: vec![0xFF00_0000; (RES_X as usize) * (RES_Y as usize)],
             vsync_count: 0,
         }
@@ -437,8 +440,31 @@ pub fn outportw(port: u16, val: u16) {
     machine().outportw(port, val);
 }
 
-/// `peekb()` on the BIOS data area etc. The emulated machine is a plain
-/// 16-color PC-9801: everything reads as 0.
-pub fn peekb(_seg: u16, _off: u16) -> u8 {
-    0
+/// `peekb()` on the BIOS data area (segment 0). The emulated machine is a
+/// plain 16-color PC-9801: most of it reads as 0.
+pub fn peekb(seg: u16, off: u16) -> u8 {
+    if seg == 0 && (off as usize) < 0x600 {
+        machine().bios_data[off as usize]
+    } else {
+        0
+    }
+}
+
+pub fn peek(seg: u16, off: u16) -> u16 {
+    peekb(seg, off) as u16 | ((peekb(seg, off.wrapping_add(1)) as u16) << 8)
+}
+
+pub fn pokeb(seg: u16, off: u16, val: u8) {
+    if seg == 0 && (off as usize) < 0x600 {
+        machine().bios_data[off as usize] = val;
+        // KB_COUNT: the game empties the BIOS keyboard buffer this way
+        if off == 0x0528 && val == 0 {
+            crate::libs::master_lib::key::key_buffer_clear();
+        }
+    }
+}
+
+pub fn poke(seg: u16, off: u16, val: u16) {
+    pokeb(seg, off, val as u8);
+    pokeb(seg, off.wrapping_add(1), (val >> 8) as u8);
 }

@@ -5,6 +5,8 @@
 //! function's doc comment names the `.asm` file it was ported from.
 //! Everything is re-exported flat, like the global C functions it replaces.
 
+pub mod atan;
+pub mod atan8;
 pub mod clip;
 pub mod edges;
 pub mod file;
@@ -20,6 +22,7 @@ pub mod sin8;
 pub mod super_;
 pub mod text;
 
+pub use atan::*;
 pub use clip::*;
 pub use file::*;
 pub use graph::*;
