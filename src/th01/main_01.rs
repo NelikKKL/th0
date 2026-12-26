@@ -1,8 +1,8 @@
 //! Port of th01/main_01.cpp: REIIDEN.EXE.
 //!
 //! TODO(port): Only the globals, input_sense() and stage_entrance() are ported.
-//! `main()` is a temporary stage loop without bosses, HUD, items, scoring
-//! screens or Game Over.
+//! `main()` is a temporary stage loop without bosses, scoring screens, the
+//! Pause and continue menus or the STAGE animation.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -12,7 +12,6 @@ use crate::th01::main::stage::card::{card_flip_cycle, CARD_FLIP_CYCLE_INITIAL_MA
 use crate::th01::main::stage::palette::stage_palette_set;
 use crate::th01::main::stage::stageobj::*;
 use crate::th01::main::stage::stages::*;
-use crate::th01::score::score_t;
 use crate::platform::x86real::pc98::keyboard::*;
 use crate::th01::core::initexit::{execl, game_init, game_switch_binary};
 use crate::th01::formats::grp::grp_put_palette_show;
@@ -23,19 +22,25 @@ use crate::th01::hardware::input::*;
 use crate::th01::hardware::input_mf::*;
 use crate::th01::hardware::scrollup::z_vsync_wait_and_scrollup;
 use crate::th01::main::bullet::pellet::*;
+use crate::th01::main::bullet::pellet_s::{pellet_speed_raise, to_pellet_speed};
+use crate::th01::main::extend::{extend_next, score_extend_update_and_render, SCORE_PER_EXTEND};
+use crate::th01::main::hud::hud::*;
+use crate::th01::main::stage::item::*;
+use crate::th01::main::stage::timer::timer_tick_and_put;
 use crate::th01::main::player::anim::{player_48x32, player_48x48};
 use crate::th01::main::player::orb::*;
 use crate::th01::main::player::player::*;
 use crate::th01::main::player::shot::Shots;
-use crate::th01::resident::{rank, resident, resident_load};
+use crate::th01::resident::{frame_rand, rank, resident, resident_load, route};
 use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_CARDFLIP_FN};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
 use crate::th01::sprites::main_ptn::*;
 
 pub const BOMB_DOUBLETAP_WINDOW: i16 = 20;
 
-pub static mut rem_bombs: i8 = 1;
-pub static mut rem_lives: i16 = 4;
+// Defined with the other copies of resident fields
+pub use crate::th01::resident::{rem_bombs, rem_lives, score};
+
 pub static mut bombs_extra_per_life_lost: i8 = 1;
 pub static mut bomb_frame: u32 = 0;
 pub static mut bomb_damaging: bool = false;
@@ -43,7 +48,7 @@ pub static mut bomb_doubletap_frame: i16 = 0;
 pub static mut player_swing_deflection_frames: i8 = 0;
 pub static mut cardcombo_cur: i16 = 0;
 pub static mut cardcombo_max: i16 = 0;
-pub static mut score: score_t = 0;
+pub static mut timer_initialized: bool = false;
 pub static mut stage_num: i8 = 0;
 pub static mut first_stage_in_scene: bool = true;
 pub static mut test_damage: bool = false;
@@ -219,11 +224,19 @@ pub fn stage_entrance(stage_id: i16, bg_fn: &str, clear_vram_page_0: bool) {
             graph_accesspage_func(1);
             graph_accesspage_func(0);
             player_put_default();
-            // TODO(port): items_bomb_render(), items_point_render()
+            items_render();
         }
         if clear_vram_page_0 {
             z_graph_clear();
         }
+    }
+}
+
+fn pellet_destroy_score_delta_commit() {
+    unsafe {
+        score = score.wrapping_add(pellet_destroy_score_delta as u32);
+        hud_score_and_cardcombo_render();
+        pellet_destroy_score_delta = 0;
     }
 }
 
@@ -232,9 +245,11 @@ fn sandbox_life_start() {
     player_reset();
     player_put_default();
     orb_put_default();
+    hud_score_and_cardcombo_render();
     unsafe { bomb_doubletap_frame = BOMB_DOUBLETAP_WINDOW * 3 };
     obstacles_update_and_render(true);
     input_reset_sense();
+    unsafe { timer_initialized = true };
 }
 
 /// The part of the original stage loop before the life loop.
@@ -249,6 +264,7 @@ fn sandbox_stage_start(stage_id: i16) {
         let grp_fn = default_grp_fn;
         let grp_fn = core::str::from_utf8(&grp_fn).unwrap_or("ST0.GRP");
         stage_entrance(stage_id % STAGES_PER_SCENE, grp_fn, false);
+        hud_bg_snap_and_put();
 
         cardcombo_max = 0;
         orb_in_portal = false;
@@ -286,7 +302,17 @@ pub fn main() {
     unsafe {
         if resident_load() {
             rank = resident.rank;
+            route = resident.route;
+            rem_lives = resident.rem_lives as i16;
+            rem_bombs = resident.rem_bombs;
+            score = resident.score as u32;
+            extend_next = ((resident.score / SCORE_PER_EXTEND) + 1) as i16;
+            frame_rand = resident.rand;
             irand_init(resident.rand);
+        } else {
+            // Launched without OP.EXE
+            rem_lives = 4;
+            rem_bombs = 1;
         }
         game_init();
         key_start();
@@ -294,6 +320,7 @@ pub fn main() {
         arc_load(ARC_FN);
         scene_init_and_load(sandbox_scene(stage_id));
 
+        hud_bg_load("mask.grf");
         player_48x48.load("miko_ac.bos");
         player_48x32.load("miko_ac2.bos");
         ptn_load(PTN_SLOT_STG, PTN_STG_CARDFLIP_FN);
@@ -305,10 +332,17 @@ pub fn main() {
         z_graph_clear();
         card_flip_cycle = (irand() % CARD_FLIP_CYCLE_INITIAL_MAX as i16) as u8;
         first_stage_in_scene = true;
+        timer_initialized = false;
+        items_reset();
         player_left = PLAYER_LEFT_START;
         sandbox_stage_start(stage_id);
 
         loop {
+            frame_rand = frame_rand.wrapping_add(1);
+            let raise_cycle = 1800 - (rem_lives * 200) - (rem_bombs as i16 * 50);
+            if raise_cycle > 0 && (frame_rand % raise_cycle as u32) == 0 {
+                pellet_speed_raise(to_pellet_speed(0.025));
+            }
             input_sense(false);
 
             if player_invincibility_time > 1 {
@@ -320,21 +354,28 @@ pub fn main() {
             }
 
             player_unput_update_render(true);
+            items_unput_update_render();
             orb_force_frame = orb_force_frame.wrapping_add(1);
             bomb_frame = bomb_frame.wrapping_add(1);
             bomb_doubletap_frame = bomb_doubletap_frame.saturating_add(1);
+            if (frame_rand & 3) == 0 {
+                timer_tick_and_put();
+            }
 
             orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id);
-            pellet_destroy_score_delta = 0;
 
             if paused {
                 game_switch_binary();
                 execl("op");
             }
+            score_extend_update_and_render();
+
             if stage_cleared {
                 stage_cleared = false;
                 player_is_hit = false;
                 z_vsync_wait_and_scrollup(0);
+                timer_initialized = false;
+                pellet_destroy_score_delta_commit();
                 let scene_prev = sandbox_scene(stage_id);
                 stage_id += 1;
                 if stage_is_boss(stage_id) {
@@ -354,11 +395,19 @@ pub fn main() {
                 if sandbox_scene(stage_id) != scene_prev {
                     scene_init_and_load(sandbox_scene(stage_id));
                     first_stage_in_scene = true;
+                    items_reset();
                 }
                 sandbox_stage_start(stage_id);
             } else if player_is_hit {
                 z_vsync_wait_and_scrollup(0);
+                if rem_lives <= 0 {
+                    // TODO(port): continue menu and Game Over (gameover.cpp)
+                    game_switch_binary();
+                    execl("op");
+                }
                 mdrv2_se_play(5);
+                resident.rem_lives -= 1;
+                rem_lives -= 1;
                 player_miss_animate_and_update();
                 player_is_hit = false;
                 player_invincibility_time = PLAYER_MISS_INVINCIBILITY_FRAMES;

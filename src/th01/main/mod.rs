@@ -1,7 +1,9 @@
 pub mod boss;
 pub mod bullet;
+pub mod extend;
 pub mod hud;
 pub mod particle;
 pub mod player;
 pub mod playfld;
+pub mod shape;
 pub mod stage;

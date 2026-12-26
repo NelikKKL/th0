@@ -15,13 +15,14 @@ use th01_web::th01::main_01::{
     test_damage,
 };
 use th01_web::th01::resident::rank;
-use th01_web::th01::sprites::main_ptn::PTN_SLOT_STG;
+use th01_web::th01::sprites::main_ptn::{PTN_SLOT_BG_HUD, PTN_SLOT_STG};
 
 fn fresh() {
     machine_reset();
     vsync_init();
     graph_accesspage_func(0);
     ptn_new(PTN_SLOT_STG, 32);
+    ptn_new(PTN_SLOT_BG_HUD, 26); // updated by the score HUD
     unsafe {
         Pellets = CPellets::new();
         cards = CCards::new();

@@ -1,11 +1,12 @@
 //! Port of th01/main/player/player.hpp + player.cpp. The globals of the header
 //! are defined in main_01.cpp in the original.
 //!
-//! TODO(port): the bomb animation, HUD updates and the timer extension are
-//! stubs at the end of this file.
+//! TODO(port): the bomb animation is a stub at the end of this file.
 
 use super::super::bullet::pellet::Pellets;
 use super::super::bullet::pellet_s::*;
+use super::super::hud::hud::{hud_bombs_put, hud_lives_put};
+use super::super::stage::timer::timer_extend_and_put;
 use super::super::playfld::*;
 use super::anim::{player_48x32, player_48x48};
 use super::orb::*;
@@ -23,7 +24,7 @@ use crate::th01::hardware::input_mf::*;
 use crate::th01::hardware::scrollup::z_vsync_wait_and_scrollup;
 use crate::th01::main_01::*;
 use crate::th01::rank::*;
-use crate::th01::resident::rank;
+use crate::th01::resident::{rank, rem_bombs, rem_lives};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
 use crate::th01::sprites::main_ptn::*;
 
@@ -869,19 +870,4 @@ pub fn player_miss_animate_and_update() {
 fn bomb_update_and_render(frame: u32) -> bool {
     crate::todo_stub!("bomb_update_and_render (bomb.cpp)");
     true
-}
-
-/// hud.cpp
-fn hud_bombs_put(prev: i16) {
-    crate::todo_stub!("hud_bombs_put (hud.cpp)");
-}
-
-/// hud.cpp
-fn hud_lives_put(prev: i16) {
-    crate::todo_stub!("hud_lives_put (hud.cpp)");
-}
-
-/// timer.cpp
-fn timer_extend_and_put() {
-    crate::todo_stub!("timer_extend_and_put (timer.cpp)");
 }

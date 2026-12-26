@@ -1,7 +1,6 @@
 //! Port of th01/main/stage/card.hpp + card.cpp
-//!
-//! TODO(port): items and the score HUD are stubs at the end of this file.
 
+use super::item::{items_bomb_add, items_point_add};
 use super::stageobj::*;
 use crate::libs::master_lib::random::irand;
 use crate::pc98::*;
@@ -11,12 +10,13 @@ use crate::th01::hardware::graph::{graph_accesspage_func, graph_putsa_fx};
 use crate::th01::hardware::grppsafx::FX_WEIGHT_BOLD;
 use crate::th01::hardware::input_mf::player_is_hit;
 use crate::th01::main::bullet::pellet::*;
+use crate::th01::main::hud::hud::hud_score_and_cardcombo_render;
 use crate::th01::main::player::orb::*;
 use crate::th01::main_01::*;
 use crate::th01::math::str_val::str_from_positive_int16;
 use crate::th01::math::subpixel::to_sp;
 use crate::th01::rank::*;
-use crate::th01::resident::rank;
+use crate::th01::resident::{rank, score};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
 use crate::th01::sprites::pellet::{PELLET_H, PELLET_W};
 use crate::th01::v_colors::V_WHITE;
@@ -55,7 +55,7 @@ pub fn cards_hittest(stage_id: i16) {
             cards.score[i] = base
                 .wrapping_add(combo_squared.wrapping_mul(factor))
                 .min(CARD_SCORE_CAP);
-            score += cards.score[i] as i32;
+            score = score.wrapping_add(cards.score[i]);
             cardcombo_cur += 1;
             if cardcombo_max < cardcombo_cur {
                 cardcombo_max = cardcombo_cur;
@@ -196,22 +196,4 @@ pub fn cards_update_and_render() {
             player_is_hit = true;
         }
     }
-}
-
-// Not ported yet
-// --------------
-
-/// hud.cpp
-fn hud_score_and_cardcombo_render() {
-    crate::todo_stub!("hud_score_and_cardcombo_render (hud.cpp)");
-}
-
-/// item.cpp
-fn items_point_add(card: usize) {
-    crate::todo_stub!("items_point_add (item.cpp)");
-}
-
-/// item.cpp
-fn items_bomb_add(card: usize) {
-    crate::todo_stub!("items_bomb_add (item.cpp)");
 }

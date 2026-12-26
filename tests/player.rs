@@ -14,7 +14,7 @@ use th01_web::th01::main::player::player::*;
 use th01_web::th01::main::player::shot::*;
 use th01_web::th01::main_01::rem_bombs;
 use th01_web::th01::resident::resident;
-use th01_web::th01::sprites::main_ptn::{PTN_SLOT_MIKO, PTN_SLOT_STG};
+use th01_web::th01::sprites::main_ptn::{PTN_SLOT_BG_HUD, PTN_SLOT_MIKO, PTN_SLOT_STG};
 
 fn fresh() {
     machine_reset();
@@ -23,6 +23,7 @@ fn fresh() {
     graph_accesspage_func(0);
     ptn_new(PTN_SLOT_STG, 8);
     ptn_new(PTN_SLOT_MIKO, 24);
+    ptn_new(PTN_SLOT_BG_HUD, 26);
     unsafe {
         Shots = CShots::new();
         player_left = PLAYER_LEFT_START;
