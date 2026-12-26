@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 59 done, 10 partial, 75 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 19%).
+**Итого:** 65 done, 11 partial, 68 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 25%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -204,9 +204,9 @@
 | `laser_s` (.cpp+.hpp) | 310 | todo |
 | `line` (.cpp+.hpp) | 79 | todo |
 | `missile` (.cpp+.hpp) | 277 | todo |
-| `pellet` (.cpp+.hpp) | 1039 | todo |
-| `pellet_c` (.cpp+.hpp) | 55 | todo |
-| `pellet_s` (.cpp+.hpp) | 49 | partial |
+| `pellet` (.cpp+.hpp) | 1039 | done |
+| `pellet_c` (.cpp+.hpp) | 55 | done |
+| `pellet_s` (.cpp+.hpp) | 49 | done |
 
 ### `th01/main/hud/`
 
@@ -226,9 +226,9 @@
 | `gameover` (.cpp+.hpp) | 97 | todo |
 | `inv_spr` (.cpp) | 64 | todo |
 | `move` (.cpp) | 17 | todo |
-| `orb` (.cpp+.hpp) | 297 | todo |
-| `player` (.cpp+.hpp) | 1129 | todo |
-| `shot` (.cpp+.hpp) | 254 | todo |
+| `orb` (.cpp+.hpp) | 297 | partial |
+| `player` (.cpp+.hpp) | 1129 | partial |
+| `shot` (.cpp+.hpp) | 254 | done |
 
 ### `th01/main/stage/`
 
@@ -289,8 +289,8 @@
 | `leaf` (.hpp) | 2 | todo |
 | `main_grc` (.h) | 13 | done |
 | `main_ptn` (.h) | 150 | done |
-| `pellet` (.h) | 4 | todo |
-| `pellet_c` (.hpp) | 9 | todo |
+| `pellet` (.h) | 4 | done |
+| `pellet_c` (.hpp) | 9 | done |
 | `pillar` (.hpp) | 2 | todo |
 | `shape8x8` (.hpp) | 22 | todo |
 

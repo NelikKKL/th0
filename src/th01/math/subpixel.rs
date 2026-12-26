@@ -63,6 +63,11 @@ impl<SubpixelType: Copy + Default, PixelType> Default
     fn default() -> Self { Self { v: SubpixelType::default(), _pixel: PhantomData } }
 }
 
+impl<SubpixelType: Copy, PixelType> SubpixelBase<SubpixelType, PixelType> {
+    /// For `static` initializers.
+    pub const fn new(v: SubpixelType) -> Self { Self { v, _pixel: PhantomData } }
+}
+
 macro_rules! impl_subpixel_base {
     ($S:ty, $P:ty) => {
         impl SubpixelBase<$S, $P> {
