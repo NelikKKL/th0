@@ -2,13 +2,13 @@
 //! The globals are defined in main_01.cpp in the original.
 //!
 //! `orb_player_hittest()` is in player.rs, as in the original.
-//!
-//! TODO(port): stage cards and obstacles are stubs at the end of this file.
 
 use super::super::bullet::pellet::Pellets;
 use super::super::playfld::*;
 use super::player::orb_player_hittest;
-use crate::th01::common::{BOSS_STAGE, STAGES_PER_SCENE};
+use crate::th01::main::stage::card::{cards_hittest, cards_update_and_render};
+use crate::th01::main::stage::stageobj::obstacles_update_and_render;
+use crate::th01::main::stage::stages::stage_is_boss;
 use crate::th01::formats::ptn_main::{ptn_put_8, ptn_unput_8};
 use crate::th01::hardware::frmdelay::frame_delay;
 use crate::th01::hardware::input_mf::player_is_hit;
@@ -38,6 +38,8 @@ pub use orb_force_t::*;
 
 pub const ORB_W: pixel_t = 32;
 pub const ORB_H: pixel_t = 32;
+pub const ORB_VISUAL_W: pixel_t = 25;
+pub const ORB_VISUAL_H: pixel_t = 25;
 
 pub const ORB_LEFT_MIN: screen_x_t = PLAYFIELD_LEFT;
 pub const ORB_LEFT_MAX: screen_x_t = PLAYFIELD_RIGHT - ORB_W;
@@ -189,7 +191,7 @@ fn orb_anim_cel() -> i16 {
 /// bottom of the playfield. Also does the per-frame VSync wait, followed by the
 /// pellets and (on non-boss stages) the stage objects.
 pub fn orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id: i16) {
-    let stage_is_boss = (stage_id % STAGES_PER_SCENE) == BOSS_STAGE;
+    let boss = stage_is_boss(stage_id);
 
     unsafe {
         if !orb_in_portal {
@@ -226,7 +228,7 @@ pub fn orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id: i16) 
         frame_delay(1);
         Pellets.unput_update_render();
 
-        if !stage_is_boss {
+        if !boss {
             cards_hittest(stage_id);
             obstacles_update_and_render(false);
         }
@@ -241,7 +243,7 @@ pub fn orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id: i16) 
             ptn_unput_8(orb_prev_left, orb_prev_top, orb_anim_cel());
         }
 
-        if !stage_is_boss {
+        if !boss {
             cards_update_and_render();
         }
 
@@ -252,22 +254,4 @@ pub fn orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id: i16) 
         orb_prev_left = orb_cur_left;
         orb_prev_top = orb_cur_top;
     }
-}
-
-// Not ported yet
-// --------------
-
-/// card.cpp
-fn cards_hittest(stage_id: i16) {
-    crate::todo_stub!("cards_hittest (card.cpp)");
-}
-
-/// card.cpp
-fn cards_update_and_render() {
-    crate::todo_stub!("cards_update_and_render (card.cpp)");
-}
-
-/// stageobj.cpp
-fn obstacles_update_and_render(reset: bool) {
-    crate::todo_stub!("obstacles_update_and_render (stageobj.cpp)");
 }

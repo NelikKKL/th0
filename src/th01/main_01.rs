@@ -1,12 +1,18 @@
 //! Port of th01/main_01.cpp: REIIDEN.EXE.
 //!
-//! TODO(port): Only the globals and input_sense() are ported. `main()` is a
-//! temporary sandbox with the player, the Orb and a pellet spawner, not the
-//! original stage loop.
+//! TODO(port): Only the globals, input_sense() and stage_entrance() are ported.
+//! `main()` is a temporary stage loop without bosses, HUD, items, scoring
+//! screens or Game Over.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
-use crate::libs::master_lib::random::irand_init;
+use crate::libs::master_lib::random::{irand, irand_init};
 use crate::pc98::*;
+use crate::th01::common::STAGES_PER_SCENE;
+use crate::th01::main::stage::card::{card_flip_cycle, CARD_FLIP_CYCLE_INITIAL_MAX};
+use crate::th01::main::stage::palette::stage_palette_set;
+use crate::th01::main::stage::stageobj::*;
+use crate::th01::main::stage::stages::*;
+use crate::th01::score::score_t;
 use crate::platform::x86real::pc98::keyboard::*;
 use crate::th01::core::initexit::{execl, game_init, game_switch_binary};
 use crate::th01::formats::grp::grp_put_palette_show;
@@ -20,7 +26,7 @@ use crate::th01::main::bullet::pellet::*;
 use crate::th01::main::player::anim::{player_48x32, player_48x48};
 use crate::th01::main::player::orb::*;
 use crate::th01::main::player::player::*;
-use crate::th01::math::subpixel::to_sp;
+use crate::th01::main::player::shot::Shots;
 use crate::th01::resident::{rank, resident, resident_load};
 use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_CARDFLIP_FN};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
@@ -36,6 +42,12 @@ pub static mut bomb_damaging: bool = false;
 pub static mut bomb_doubletap_frame: i16 = 0;
 pub static mut player_swing_deflection_frames: i8 = 0;
 pub static mut cardcombo_cur: i16 = 0;
+pub static mut cardcombo_max: i16 = 0;
+pub static mut score: score_t = 0;
+pub static mut stage_num: i8 = 0;
+pub static mut first_stage_in_scene: bool = true;
+pub static mut test_damage: bool = false;
+pub static mut stage_cleared: bool = false;
 
 static mut input_prev: [u8; 16] = [0; 16];
 
@@ -176,19 +188,100 @@ pub fn input_reset_sense() {
     input_sense(true);
 }
 
+pub fn stage_entrance(stage_id: i16, bg_fn: &str, clear_vram_page_0: bool) {
+    unsafe {
+        if first_stage_in_scene {
+            // TODO(port): text_fill_black(), text_color_reset()
+            if bg_fn != "empty.grf" {
+                grp_put_palette_show(bg_fn);
+            }
+            stage_palette_set(&z_Palettes);
+
+            // Copy the raw background image to page 1, so that
+            // stageobjs_init_and_render() can snap the correct backgrounds.
+            graph_copy_accessed_page_to_other();
+        } else {
+            graph_accesspage_func(1);
+            graph_copy_accessed_page_to_other();
+            graph_accesspage_func(0);
+
+            // Keep the player on screen during stage_num_animate()
+            player_put_default();
+        }
+
+        stageobjs_init_and_render(stage_id); // rendered to page 0
+
+        if first_stage_in_scene {
+            graph_copy_accessed_page_to_other(); // 0 → 1, with new objects
+        } else {
+            stageobjs_copy_0_to_1(stage_id);
+            graph_accesspage_func(0);
+            graph_accesspage_func(1);
+            graph_accesspage_func(0);
+            player_put_default();
+            // TODO(port): items_bomb_render(), items_point_render()
+        }
+        if clear_vram_page_0 {
+            z_graph_clear();
+        }
+    }
+}
+
 /// The start of the life loop.
 fn sandbox_life_start() {
     player_reset();
     player_put_default();
     orb_put_default();
     unsafe { bomb_doubletap_frame = BOMB_DOUBLETAP_WINDOW * 3 };
+    obstacles_update_and_render(true);
     input_reset_sense();
 }
 
-/// TEMPORARY: A sandbox instead of the original `main()`.
-/// Arrows move, Z shoots, X strikes or slides, Esc returns to the menu.
+/// The part of the original stage loop before the life loop.
+fn sandbox_stage_start(stage_id: i16) {
+    unsafe {
+        Pellets.unput_and_reset_nonclouds();
+        Shots.unput_and_reset();
+        player_invincible = false;
+        player_invincibility_time = 0;
+        stage_num = (stage_id + 1) as i8;
+
+        let grp_fn = default_grp_fn;
+        let grp_fn = core::str::from_utf8(&grp_fn).unwrap_or("ST0.GRP");
+        stage_entrance(stage_id % STAGES_PER_SCENE, grp_fn, false);
+
+        cardcombo_max = 0;
+        orb_in_portal = false;
+        bomb_frame = 0;
+        Pellets.unknown_seven = 7;
+        orb_cur_left = ORB_LEFT_START;
+        orb_cur_top = ORB_TOP_START;
+        if stage_resets_game_state(stage_id) {
+            player_left = PLAYER_LEFT_START;
+        }
+        orb_force = ORB_FORCE_START;
+        orb_force_frame = 0;
+        orb_velocity_x = ORB_VELOCITY_X_START;
+        orb_prev_left = ORB_LEFT_START;
+        orb_prev_top = ORB_TOP_START;
+        player_deflecting = false;
+        bomb_damaging = false;
+        cardcombo_cur = 0;
+    }
+    sandbox_life_start();
+    unsafe { first_stage_in_scene = false };
+}
+
+/// Scene for the given stage on the Makai route.
+fn sandbox_scene(stage_id: i16) -> u8 {
+    [0, 1, 3, 5][(stage_id / STAGES_PER_SCENE) as usize]
+}
+
+/// TEMPORARY: Plays the non-boss stages of the Makai route instead of the
+/// original `main()`. Arrows move, Z shoots, X strikes or slides, Esc returns
+/// to the menu.
 pub fn main() {
-    let mut frame: u32 = 0;
+    let mut stage_id: i16 = 0;
 
     unsafe {
         if resident_load() {
@@ -199,6 +292,7 @@ pub fn main() {
         key_start();
         arc_key = ARC_KEY;
         arc_load(ARC_FN);
+        scene_init_and_load(sandbox_scene(stage_id));
 
         player_48x48.load("miko_ac.bos");
         player_48x32.load("miko_ac2.bos");
@@ -209,19 +303,10 @@ pub fn main() {
         z_graph_init();
         graph_accesspage_func(0);
         z_graph_clear();
-        grp_put_palette_show("ST0.GRP");
-        graph_copy_accessed_page_to_other();
-
+        card_flip_cycle = (irand() % CARD_FLIP_CYCLE_INITIAL_MAX as i16) as u8;
+        first_stage_in_scene = true;
         player_left = PLAYER_LEFT_START;
-        orb_cur_left = ORB_LEFT_START;
-        orb_cur_top = ORB_TOP_START;
-        orb_prev_left = ORB_LEFT_START;
-        orb_prev_top = ORB_TOP_START;
-        orb_force = ORB_FORCE_START;
-        orb_force_frame = 0;
-        orb_velocity_x = ORB_VELOCITY_X_START;
-        Pellets.spawn_with_cloud = true;
-        sandbox_life_start();
+        sandbox_stage_start(stage_id);
 
         loop {
             input_sense(false);
@@ -235,24 +320,43 @@ pub fn main() {
             }
 
             player_unput_update_render(true);
-            frame = frame.wrapping_add(1);
             orb_force_frame = orb_force_frame.wrapping_add(1);
             bomb_frame = bomb_frame.wrapping_add(1);
             bomb_doubletap_frame = bomb_doubletap_frame.saturating_add(1);
 
-            // Sandbox only: something to dodge
-            if frame % 90 == 0 {
-                Pellets.add_group(320, 100, PG_5_SPREAD_WIDE_AIMED, to_sp(3.0));
-            }
-
-            orb_and_pellets_and_stage_unput_update_render__vsync_wait(0);
+            orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id);
             pellet_destroy_score_delta = 0;
 
             if paused {
                 game_switch_binary();
                 execl("op");
             }
-            if player_is_hit {
+            if stage_cleared {
+                stage_cleared = false;
+                player_is_hit = false;
+                z_vsync_wait_and_scrollup(0);
+                let scene_prev = sandbox_scene(stage_id);
+                stage_id += 1;
+                if stage_is_boss(stage_id) {
+                    stage_id += 1;
+                }
+                stage_id %= 4 * STAGES_PER_SCENE;
+                if resident.pellet_speed < 0 {
+                    resident.pellet_speed = 0;
+                }
+                orb_in_portal = false;
+                graph_accesspage_func(1);
+                stageobj_bgs_put_all();
+                graph_accesspage_func(0);
+                stageobj_bgs_free();
+                cards.free();
+                obstacles.free();
+                if sandbox_scene(stage_id) != scene_prev {
+                    scene_init_and_load(sandbox_scene(stage_id));
+                    first_stage_in_scene = true;
+                }
+                sandbox_stage_start(stage_id);
+            } else if player_is_hit {
                 z_vsync_wait_and_scrollup(0);
                 mdrv2_se_play(5);
                 player_miss_animate_and_update();
