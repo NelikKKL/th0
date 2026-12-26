@@ -1,8 +1,8 @@
 //! Port of th01/hardware/input_mf.cpp: input state of REIIDEN.EXE and FUUIN.EXE.
 //!
-//! TODO(port): input_rs.cpp (`input_reset_sense()`) is textually included into
-//! main_01.cpp and fuuin_02.cpp and calls their `input_sense()`; it is ported
-//! with them.
+//! input_rs.cpp (`input_reset_sense()`) is textually included into main_01.cpp
+//! and fuuin_02.cpp and calls their `input_sense()`; it is ported with them
+//! (see main_01.rs).
 
 use super::input::INPUT_NONE;
 

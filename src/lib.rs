@@ -53,3 +53,11 @@ pub extern "C" fn op_main() {
     host::init();
     th01::op_01::main();
 }
+
+/// Entry point of REIIDEN.EXE (th01/main_01.cpp). For now, a sandbox with the
+/// player, the Orb and some pellets.
+#[no_mangle]
+pub extern "C" fn reiiden_main() {
+    host::init();
+    th01::main_01::main();
+}

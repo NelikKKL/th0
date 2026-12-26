@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 65 done, 11 partial, 68 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 25%).
+**Итого:** 68 done, 11 partial, 65 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 27%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -78,7 +78,7 @@
 | `fuuin_01` (.cpp) | 119 | todo |
 | `fuuin_02` (.cpp) | 112 | todo |
 | `fuuin_04` (.cpp) | 125 | todo |
-| `main_01` (.cpp) | 1005 | todo |
+| `main_01` (.cpp) | 1005 | partial |
 | `main_19` (.cpp) | 114 | todo |
 | `op_01` (.cpp) | 875 | done |
 | `rank` (.h) | 39 | done |
@@ -144,7 +144,7 @@
 | `grppfnfx` (.cpp) | 36 | done |
 | `grppsafx` (.cpp+.h) | 192 | done |
 | `input` (.hpp) | 110 | partial |
-| `input_mf` (.cpp) | 16 | partial |
+| `input_mf` (.cpp) | 16 | done |
 | `input_rs` (.cpp) | 14 | todo |
 | `palette` (.h) | 144 | partial |
 | `pgtrans` (.cpp+.hpp) | 132 | done |
@@ -220,12 +220,12 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `anim` (.cpp+.hpp) | 293 | todo |
+| `anim` (.cpp+.hpp) | 293 | done |
 | `bomb` (.cpp+.hpp) | 273 | todo |
 | `bomb_d_f` (.cpp) | 16 | todo |
 | `gameover` (.cpp+.hpp) | 97 | todo |
 | `inv_spr` (.cpp) | 64 | todo |
-| `move` (.cpp) | 17 | todo |
+| `move` (.cpp) | 17 | done |
 | `orb` (.cpp+.hpp) | 297 | partial |
 | `player` (.cpp+.hpp) | 1129 | partial |
 | `shot` (.cpp+.hpp) | 254 | done |

@@ -1,11 +1,19 @@
 //! Port of th01/main/player/orb.hpp + orb.cpp: the Yin-Yang Orb's physics.
 //! The globals are defined in main_01.cpp in the original.
 //!
-//! TODO(port): `orb_player_hittest()`, `orb_put_default()` and
-//! `orb_and_pellets_and_stage_unput_update_render__vsync_wait()`, which need
-//! the player, stage cards and obstacles.
+//! `orb_player_hittest()` is in player.rs, as in the original.
+//!
+//! TODO(port): stage cards and obstacles are stubs at the end of this file.
 
+use super::super::bullet::pellet::Pellets;
 use super::super::playfld::*;
+use super::player::orb_player_hittest;
+use crate::th01::common::{BOSS_STAGE, STAGES_PER_SCENE};
+use crate::th01::formats::ptn_main::{ptn_put_8, ptn_unput_8};
+use crate::th01::hardware::frmdelay::frame_delay;
+use crate::th01::hardware::input_mf::player_is_hit;
+use crate::th01::main_01::cardcombo_cur;
+use crate::th01::sprites::main_ptn::{ORB_CELS, PTN_ORB};
 use crate::libs::master_lib::random::irand;
 use crate::pc98::*;
 
@@ -44,6 +52,17 @@ pub const ORB_FORCE_REPEL: i16 = -13;
 pub const ORB_FRAMES_PER_CEL: i16 = 3;
 
 const COEFFICIENT_OF_RESTITUTION: f64 = 0.78;
+
+// Repel frictions for orb_player_hittest()
+pub const OR_NONE: i16 = 0; // No repulsion, kills player on collision
+// Wouldn't it be cool if those *exactly* matched the orb_velocity_x_t order?
+pub const OR_3_X_UNCHANGED: i16 = 100;
+pub const OR_3_X_4_LEFT: i16 = 101;
+pub const OR_3_X_4_RIGHT: i16 = 102;
+pub const OR_3_X_8_RIGHT: i16 = 103;
+pub const OR_3_X_8_LEFT: i16 = 104;
+
+pub static mut orb_frames_outside_portal: i16 = 0; // unused
 
 pub static mut orb_cur_left: screen_x_t = 0;
 pub static mut orb_cur_top: screen_y_t = 0;
@@ -154,4 +173,101 @@ pub fn orb_move_x(velocity_x: orb_velocity_x_t) {
             }
         }
     }
+}
+
+/// Blits the default Orb sprite to its current position.
+pub fn orb_put_default() {
+    let (left, top) = unsafe { (orb_cur_left, orb_cur_top) };
+    ptn_put_8(left, top, PTN_ORB);
+}
+
+fn orb_anim_cel() -> i16 {
+    PTN_ORB + (unsafe { orb_rotation_frame } / ORB_FRAMES_PER_CEL)
+}
+
+/// Unblits, updates, and renders the Orb, handling collisions with the top and
+/// bottom of the playfield. Also does the per-frame VSync wait, followed by the
+/// pellets and (on non-boss stages) the stage objects.
+pub fn orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id: i16) {
+    let stage_is_boss = (stage_id % STAGES_PER_SCENE) == BOSS_STAGE;
+
+    unsafe {
+        if !orb_in_portal {
+            orb_move_x(orb_velocity_x);
+            orb_cur_top += orb_velocity_y_update();
+            orb_frames_outside_portal = orb_frames_outside_portal.wrapping_add(1);
+
+            if orb_velocity_x == OVX_4_LEFT || orb_velocity_x == OVX_8_LEFT {
+                orb_rotation_frame += 1;
+            }
+            if orb_velocity_x == OVX_4_RIGHT || orb_velocity_x == OVX_8_RIGHT {
+                orb_rotation_frame -= 1;
+            }
+
+            // ZUN quirk: The fourth cel is only visible for a single frame?
+            if orb_rotation_frame >= ((ORB_CELS * ORB_FRAMES_PER_CEL) - 2) {
+                orb_rotation_frame = 0;
+            }
+            if orb_rotation_frame < 0 {
+                orb_rotation_frame = (ORB_CELS - 1) * ORB_FRAMES_PER_CEL;
+            }
+
+            if orb_cur_top > ORB_TOP_MAX {
+                orb_force_new(COEFFICIENT_OF_RESTITUTION, OF_BOUNCE_FROM_SURFACE);
+                orb_cur_top = ORB_TOP_MAX;
+                cardcombo_cur = 0;
+            }
+            if orb_cur_top < ORB_TOP_MIN {
+                orb_force_new(0.0, OF_BOUNCE_FROM_TOP);
+                orb_cur_top = ORB_TOP_MIN;
+            }
+        }
+
+        frame_delay(1);
+        Pellets.unput_update_render();
+
+        if !stage_is_boss {
+            cards_hittest(stage_id);
+            obstacles_update_and_render(false);
+        }
+
+        if !orb_in_portal {
+            orb_player_hittest(OR_NONE);
+        }
+
+        if !orb_in_portal {
+            // ZUN landmine: Shouldn't you unblit *before* updating the
+            // rotation frame?
+            ptn_unput_8(orb_prev_left, orb_prev_top, orb_anim_cel());
+        }
+
+        if !stage_is_boss {
+            cards_update_and_render();
+        }
+
+        if !orb_in_portal && !player_is_hit {
+            ptn_put_8(orb_cur_left, orb_cur_top, orb_anim_cel());
+        }
+
+        orb_prev_left = orb_cur_left;
+        orb_prev_top = orb_cur_top;
+    }
+}
+
+// Not ported yet
+// --------------
+
+/// card.cpp
+fn cards_hittest(stage_id: i16) {
+    crate::todo_stub!("cards_hittest (card.cpp)");
+}
+
+/// card.cpp
+fn cards_update_and_render() {
+    crate::todo_stub!("cards_update_and_render (card.cpp)");
+}
+
+/// stageobj.cpp
+fn obstacles_update_and_render(reset: bool) {
+    crate::todo_stub!("obstacles_update_and_render (stageobj.cpp)");
 }
