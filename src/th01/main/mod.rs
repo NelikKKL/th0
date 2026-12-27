@@ -1,3 +1,4 @@
+pub mod bonus;
 pub mod boss;
 pub mod bullet;
 pub mod extend;

@@ -2,12 +2,17 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses or scoring screens.
+//! bosses. SinGyoku is the only boss so far; the other boss stages are
+//! skipped.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
 use crate::pc98::*;
-use crate::th01::common::STAGES_PER_SCENE;
+use crate::th01::common::{BOSS_STAGE, STAGES_PER_SCENE};
+use crate::th01::formats::ptn::ptn_free;
+use crate::th01::main::boss::b05::{singyoku_free, singyoku_load, singyoku_main};
+use crate::th01::main::boss::boss::boss_id_t;
+use crate::th01::main::boss::boss::boss_id_t::*;
 use crate::th01::main::stage::card::{card_flip_cycle, CARD_FLIP_CYCLE_INITIAL_MAX};
 use crate::th01::main::stage::palette::stage_palette_set;
 use crate::th01::main::stage::stageobj::*;
@@ -33,6 +38,7 @@ use crate::th01::main::bullet::pellet::*;
 use crate::th01::main::bullet::pellet_s::{pellet_speed_raise, to_pellet_speed};
 use crate::th01::main::extend::{extend_next, score_extend_update_and_render, SCORE_PER_EXTEND};
 use crate::th01::hiscore::regist::regist_menu;
+use crate::th01::main::bonus::{stagebonus_animate, totle_animate};
 use crate::th01::main::hiscore::hiscore_load;
 use crate::th01::score::score_t;
 use crate::th01::shiftjis::scoredat::*;
@@ -46,7 +52,7 @@ use crate::th01::main::player::shot::Shots;
 use crate::th01::resident::{
     continues_total, frame_rand, rank, resident, resident_load, route, ROUTE_MAKAI,
 };
-use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_CARDFLIP_FN};
+use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_BOSS_FN, PTN_STG_CARDFLIP_FN};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
 use crate::th01::sprites::main_ptn::*;
 
@@ -296,7 +302,19 @@ fn sandbox_life_start() {
     unsafe { bomb_doubletap_frame = BOMB_DOUBLETAP_WINDOW * 3 };
     obstacles_update_and_render(true);
     input_reset_sense();
-    unsafe { timer_initialized = true };
+}
+
+/// The rest of the start of the life loop.
+fn sandbox_life_begin(stage_id: i16) {
+    if boss_of(stage_id) == BID_SINGYOKU {
+        singyoku_main();
+    }
+    unsafe {
+        timer_initialized = true;
+        irand_init(frame_rand);
+        bomb_doubletap_frame = BOMB_DOUBLETAP_WINDOW;
+        first_stage_in_scene = false;
+    }
 }
 
 /// The part of the original stage loop before the life loop.
@@ -313,7 +331,14 @@ fn sandbox_stage_start(stage_id: i16) {
         stage_num = (stage_id + 1) as i8;
 
         let grp_fn = default_grp_fn;
-        let grp_fn = core::str::from_utf8(&grp_fn).unwrap_or("ST0.GRP");
+        let mut grp_fn = core::str::from_utf8(&grp_fn).unwrap_or("ST0.GRP");
+        if boss_of(stage_id) == BID_SINGYOKU {
+            grp_fn = "boss1.grp";
+            singyoku_load();
+            first_stage_in_scene = true;
+            items_reset();
+        }
+        ptn_slot_stg_switch(boss_of(stage_id) != BID_NONE);
         stage_entrance(stage_id % STAGES_PER_SCENE, grp_fn, false);
         hud_bg_snap_and_put();
 
@@ -336,7 +361,7 @@ fn sandbox_stage_start(stage_id: i16) {
         cardcombo_cur = 0;
     }
     sandbox_life_start();
-    unsafe { first_stage_in_scene = false };
+    sandbox_life_begin(stage_id);
 }
 
 /// The original `scene_id` calculation.
@@ -356,9 +381,51 @@ fn quit_to_op() -> ! {
     execl("op");
 }
 
+/// Skips the boss stages that aren't ported yet.
+fn sandbox_skip_unported_boss(stage_id: i16) -> i16 {
+    let id = if stage_is_boss(stage_id) && stage_id != BOSS_STAGE {
+        stage_id + 1
+    } else {
+        stage_id
+    };
+    id % (4 * STAGES_PER_SCENE)
+}
+
+fn boss_of(stage_id: i16) -> boss_id_t {
+    if stage_id == BOSS_STAGE {
+        BID_SINGYOKU
+    } else {
+        BID_NONE
+    }
+}
+
+fn boss_free(stage_id: i16) {
+    if boss_of(stage_id) == BID_SINGYOKU {
+        singyoku_free();
+    }
+}
+
+/// Specifies whether PTN_SLOT_STG contains the trimmed-down sprite set for
+/// boss stages.
+static mut ptn_slot_stg_reduced: bool = false;
+
+fn ptn_slot_stg_switch(reduced: bool) {
+    unsafe {
+        if ptn_slot_stg_reduced != reduced {
+            ptn_free(PTN_SLOT_STG);
+            ptn_load(
+                PTN_SLOT_STG,
+                if reduced { PTN_STG_BOSS_FN } else { PTN_STG_CARDFLIP_FN },
+            );
+            ptn_slot_stg_reduced = reduced;
+        }
+    }
+}
+
 /// The "Game Over" part at the end of the original `main()`.
 fn game_over(stage_id: i16) {
     unsafe {
+        boss_free(stage_id);
         cards.free();
         obstacles.free();
         player_gameover_animate();
@@ -382,7 +449,7 @@ fn game_over(stage_id: i16) {
     continue_menu();
 }
 
-/// TEMPORARY: Plays the non-boss stages instead of the original `main()`.
+/// TEMPORARY: A simplified stage loop instead of the original `main()`.
 /// Arrows move, Z shoots, X strikes or slides, Esc pauses.
 pub fn main() {
     let mut stage_id: i16 = 0;
@@ -398,11 +465,7 @@ pub fn main() {
             frame_rand = resident.rand;
             continues_total = resident.continues_total;
             // Nonzero after continuing
-            stage_id = resident.stage_id as i16;
-            if stage_is_boss(stage_id) {
-                stage_id += 1;
-            }
-            stage_id %= 4 * STAGES_PER_SCENE;
+            stage_id = sandbox_skip_unported_boss(resident.stage_id as i16);
             irand_init(resident.rand);
         } else {
             // Launched without OP.EXE
@@ -459,6 +522,10 @@ pub fn main() {
                 timer_tick_and_put();
             }
 
+            if boss_of(stage_id) == BID_SINGYOKU {
+                singyoku_main();
+            }
+
             orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id);
 
             if paused && pause_menu() {
@@ -473,11 +540,15 @@ pub fn main() {
                 timer_initialized = false;
                 pellet_destroy_score_delta_commit();
                 let scene_prev = sandbox_scene(stage_id);
-                stage_id += 1;
-                if stage_is_boss(stage_id) {
-                    stage_id += 1;
+                let cleared_boss = boss_of(stage_id) != BID_NONE;
+                boss_free(stage_id);
+                // Both screens take the 1-based number of the cleared stage.
+                if cleared_boss {
+                    totle_animate(stage_id + 1);
+                } else {
+                    stagebonus_animate(stage_id + 1);
                 }
-                stage_id %= 4 * STAGES_PER_SCENE;
+                stage_id = sandbox_skip_unported_boss(stage_id + 1);
                 if resident.pellet_speed < 0 {
                     resident.pellet_speed = 0;
                 }
@@ -509,6 +580,7 @@ pub fn main() {
                 player_is_hit = false;
                 player_invincibility_time = PLAYER_MISS_INVINCIBILITY_FRAMES;
                 sandbox_life_start();
+                sandbox_life_begin(stage_id);
             }
         }
     }

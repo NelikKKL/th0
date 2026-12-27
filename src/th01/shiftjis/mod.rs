@@ -1,6 +1,9 @@
 pub mod entrance;
 pub mod fns;
+pub mod bonus;
+pub mod fwnum;
 pub mod hud;
 pub mod regist;
+pub mod routesel;
 pub mod scoredat;
 pub mod title;

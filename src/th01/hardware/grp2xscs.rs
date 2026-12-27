@@ -2,7 +2,10 @@
 
 use crate::pc98::*;
 use crate::planar::*;
-use crate::th01::hardware::graph::{graph_accesspage_func, grcg_off_func, grcg_setcolor_rmw};
+use crate::th01::hardware::graph::{
+    graph_accesspage_func, graph_putsa_fx, grcg_off_func, grcg_setcolor_rmw,
+};
+use crate::th01::hardware::grppsafx::FX_CLEAR_BG;
 
 /// Doubles every dot of [src16] horizontally.
 fn scale_2x(src16: dots16_t) -> dots32_t {
@@ -53,4 +56,15 @@ pub fn graph_2xscale_byterect_1_to_0_slow(
         row_p0 = row_p0.wrapping_add((ROW_SIZE * 2) as i16);
         row_p1 = row_p1.wrapping_add(ROW_SIZE as i16);
     }
+}
+
+const GLYPH_H: pixel_t = 16;
+
+/// Renders [str_] into the given text [row] of the accessed page.
+pub fn graph_glyphrow_put(row: i16, col_and_fx: i16, str_: &[u8]) {
+    graph_putsa_fx(0, GLYPH_H * row, FX_CLEAR_BG | col_and_fx, str_);
+}
+
+pub fn graph_glyphrow_2xscale_1_to_0(left_0: screen_x_t, top_0: vram_y_t, row: i16, w_1x: pixel_t) {
+    graph_2xscale_byterect_1_to_0_slow(left_0, top_0, 0, GLYPH_H * row, w_1x, GLYPH_H);
 }

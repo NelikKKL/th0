@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 89 done, 13 partial, 42 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 42%).
+**Итого:** 99 done, 14 partial, 31 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 50%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -168,7 +168,7 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `bonus` (.cpp+.hpp) | 543 | todo |
+| `bonus` (.cpp+.hpp) | 543 | done |
 | `debug` (.cpp+.hpp) | 199 | todo |
 | `entity` (.hpp) | 24 | todo |
 | `extend` (.cpp+.hpp) | 25 | done |
@@ -183,17 +183,17 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `b05` (.cpp) | 784 | todo |
+| `b05` (.cpp) | 784 | done |
 | `b10j` (.cpp) | 1348 | todo |
 | `b10m` (.cpp) | 2066 | todo |
 | `b15j` (.cpp) | 1162 | todo |
 | `b15m` (.cpp) | 2149 | todo |
 | `b20j` (.cpp) | 1844 | todo |
 | `b20m` (.cpp) | 2968 | todo |
-| `boss` (.hpp) | 117 | todo |
-| `defeat` (.cpp+.hpp) | 218 | todo |
-| `entity_a` (.cpp+.hpp) | 1139 | todo |
-| `hit` (.cpp) | 91 | todo |
+| `boss` (.hpp) | 117 | done |
+| `defeat` (.cpp+.hpp) | 218 | done |
+| `entity_a` (.cpp+.hpp) | 1139 | partial |
+| `hit` (.cpp) | 91 | done |
 | `nop` (.cpp) | 5 | todo |
 | `palette` (.cpp+.hpp) | 30 | done |
 
@@ -222,7 +222,7 @@
 |---|---:|---|
 | `anim` (.cpp+.hpp) | 293 | done |
 | `bomb` (.cpp+.hpp) | 273 | partial |
-| `bomb_d_f` (.cpp) | 16 | todo |
+| `bomb_d_f` (.cpp) | 16 | done |
 | `gameover` (.cpp+.hpp) | 97 | done |
 | `inv_spr` (.cpp) | 64 | todo |
 | `move` (.cpp) | 17 | done |
@@ -259,17 +259,17 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `bonus` (.hpp) | 45 | todo |
+| `bonus` (.hpp) | 45 | done |
 | `debug` (.hpp) | 34 | todo |
 | `end` (.hpp) | 83 | todo |
 | `entrance` (.hpp) | 19 | done |
 | `fns` (.hpp) | 36 | partial |
-| `fwnum` (.hpp) | 6 | todo |
+| `fwnum` (.hpp) | 6 | done |
 | `hud` (.hpp) | 45 | done |
 | `item` (.hpp) | 5 | todo |
 | `op` (.hpp) | 45 | todo |
 | `regist` (.hpp) | 55 | done |
-| `routesel` (.hpp) | 8 | todo |
+| `routesel` (.hpp) | 8 | done |
 | `scoredat` (.hpp) | 11 | done |
 | `title` (.hpp) | 3 | done |
 
@@ -283,7 +283,7 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `bonusbox` (.hpp) | 3 | todo |
+| `bonusbox` (.hpp) | 3 | done |
 | `ileave_m` (.hpp) | 11 | done |
 | `laser_s` (.hpp) | 5 | todo |
 | `leaf` (.hpp) | 2 | todo |
