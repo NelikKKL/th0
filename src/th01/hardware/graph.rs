@@ -606,7 +606,7 @@ pub fn graph_r_line(
                 if d == 0 {
                     return;
                 }
-                ($a) / d
+                ($a).wrapping_div(d)
             }};
         }
 
@@ -616,7 +616,7 @@ pub fn graph_r_line(
                 return;
             }
             let slope = div_or_return!(bottom.wrapping_sub(top), right.wrapping_sub(left));
-            top = top.wrapping_add(lerp(slope, 0 - left));
+            top = top.wrapping_add(lerp(slope, 0i16.wrapping_sub(left)));
             left = 0;
         }
         // clip_lerp_max(left, right, bottom, (bottom - top), RES_X - 1)
@@ -634,7 +634,7 @@ pub fn graph_r_line(
                 return;
             }
             let slope = div_or_return!(right.wrapping_sub(left), bottom.wrapping_sub(top));
-            left = left.wrapping_add(lerp(slope, 0 - top));
+            left = left.wrapping_add(lerp(slope, 0i16.wrapping_sub(top)));
             top = 0;
         }
         // clip_lerp_max(top, bottom, right, (right - left), RES_Y - 1)
@@ -650,7 +650,7 @@ pub fn graph_r_line(
         // This division is safe at this point. (Unless unput; see above.)
         if bottom < 0 {
             let slope_y = div_or_return!(right.wrapping_sub(left), bottom.wrapping_sub(top));
-            right = right.wrapping_add(lerp(slope_y, 0 - bottom));
+            right = right.wrapping_add(lerp(slope_y, 0i16.wrapping_sub(bottom)));
             bottom = 0;
         }
         if top > RES_Y - 1 {

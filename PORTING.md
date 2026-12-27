@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 99 done, 14 partial, 31 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 50%).
+**Итого:** 104 done, 13 partial, 27 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 54%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -140,7 +140,7 @@
 | `grp2xscs` (.cpp+.hpp) | 109 | done |
 | `grp_text` (.cpp+.hpp) | 52 | done |
 | `grph1to0` (.cpp+.hpp) | 35 | done |
-| `grpinv32` (.cpp+.hpp) | 102 | partial |
+| `grpinv32` (.cpp+.hpp) | 102 | done |
 | `grppfnfx` (.cpp) | 36 | done |
 | `grppsafx` (.cpp+.h) | 192 | done |
 | `input` (.hpp) | 110 | partial |
@@ -175,7 +175,7 @@
 | `hiscore` (.cpp+.hpp) | 10 | done |
 | `particle` (.cpp+.hpp) | 192 | done |
 | `playfld` (.hpp) | 58 | done |
-| `select_r` (.cpp) | 38 | todo |
+| `select_r` (.cpp) | 38 | done |
 | `shape` (.cpp+.hpp) | 302 | partial |
 | `spawnray` (.hpp) | 33 | todo |
 
@@ -186,7 +186,7 @@
 | `b05` (.cpp) | 784 | done |
 | `b10j` (.cpp) | 1348 | todo |
 | `b10m` (.cpp) | 2066 | todo |
-| `b15j` (.cpp) | 1162 | todo |
+| `b15j` (.cpp) | 1162 | done |
 | `b15m` (.cpp) | 2149 | todo |
 | `b20j` (.cpp) | 1844 | todo |
 | `b20m` (.cpp) | 2968 | todo |
@@ -201,7 +201,7 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `laser_s` (.cpp+.hpp) | 310 | todo |
+| `laser_s` (.cpp+.hpp) | 310 | done |
 | `line` (.cpp+.hpp) | 79 | todo |
 | `missile` (.cpp+.hpp) | 277 | todo |
 | `pellet` (.cpp+.hpp) | 1039 | done |
@@ -285,7 +285,7 @@
 |---|---:|---|
 | `bonusbox` (.hpp) | 3 | done |
 | `ileave_m` (.hpp) | 11 | done |
-| `laser_s` (.hpp) | 5 | todo |
+| `laser_s` (.hpp) | 5 | done |
 | `leaf` (.hpp) | 2 | todo |
 | `main_grc` (.h) | 13 | done |
 | `main_ptn` (.h) | 150 | done |

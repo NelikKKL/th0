@@ -1,7 +1,7 @@
 //! Port of th01/main/boss/entity_a.hpp + entity_a.cpp: boss sprites from .BOS
 //! files.
 //!
-//! TODO(port): only what SinGyoku needs. Line-wise and wave blitting, the
+//! TODO(port): only what SinGyoku and Kikuri need. Line-wise and wave blitting, the
 //! precise unblitting functions and CBossAnim are still missing.
 
 use crate::pc98::*;
@@ -211,6 +211,35 @@ impl CBossEntity {
         self.move_clamp_right = PLAYFIELD_RIGHT + 96;
         self.move_clamp_top = PLAYFIELD_TOP;
         self.move_clamp_bottom = PLAYFIELD_BOTTOM - 96;
+    }
+
+    /// pos_set() with a custom move clamping area.
+    #[allow(clippy::too_many_arguments)]
+    pub fn pos_set_clamped(
+        &mut self,
+        left: screen_x_t,
+        top: screen_y_t,
+        unknown: i16,
+        move_clamp_left: screen_x_t,
+        move_clamp_right: screen_x_t,
+        move_clamp_top: screen_y_t,
+        move_clamp_bottom: screen_y_t,
+    ) {
+        self.cur_left = left;
+        self.cur_top = top;
+        self.unknown = unknown;
+        self.move_clamp_left = move_clamp_left;
+        self.move_clamp_right = move_clamp_right;
+        self.move_clamp_top = move_clamp_top;
+        self.move_clamp_bottom = move_clamp_bottom;
+    }
+
+    /// Copies the .BOS header data of [src] to this instance.
+    pub fn metadata_assign(&mut self, src: &CBossEntity) {
+        self.bos_image_count = src.bos_image_count;
+        self.bos_slot = src.bos_slot;
+        self.vram_w = src.vram_w;
+        self.h = src.h;
     }
 
     fn move_by(&mut self, delta_x: pixel_t, delta_y: pixel_t) {

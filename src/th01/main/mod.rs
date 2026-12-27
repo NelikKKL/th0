@@ -7,5 +7,6 @@ pub mod hud;
 pub mod particle;
 pub mod player;
 pub mod playfld;
+pub mod select_r;
 pub mod shape;
 pub mod stage;

@@ -2,8 +2,8 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses. SinGyoku is the only boss so far; the other boss stages are
-//! skipped.
+//! bosses. SinGyoku and Kikuri are the only bosses so far; the other boss
+//! stages are skipped.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -11,6 +11,11 @@ use crate::pc98::*;
 use crate::th01::common::{BOSS_STAGE, STAGES_PER_SCENE};
 use crate::th01::formats::ptn::ptn_free;
 use crate::th01::main::boss::b05::{singyoku_free, singyoku_load, singyoku_main};
+use crate::th01::main::boss::b15j::{kikuri_free, kikuri_load, kikuri_main};
+use crate::th01::main::bullet::laser_s::{
+    shootout_lasers_reset, shootout_lasers_update_hittest_and_render,
+};
+use crate::th01::main::bullet::pellet::pellet_interlace;
 use crate::th01::main::boss::boss::boss_id_t;
 use crate::th01::main::boss::boss::boss_id_t::*;
 use crate::th01::main::stage::card::{card_flip_cycle, CARD_FLIP_CYCLE_INITIAL_MAX};
@@ -50,7 +55,7 @@ use crate::th01::main::player::orb::*;
 use crate::th01::main::player::player::*;
 use crate::th01::main::player::shot::Shots;
 use crate::th01::resident::{
-    continues_total, frame_rand, rank, resident, resident_load, route, ROUTE_MAKAI,
+    continues_total, frame_rand, rank, resident, resident_load, route, ROUTE_JIGOKU, ROUTE_MAKAI,
 };
 use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_BOSS_FN, PTN_STG_CARDFLIP_FN};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
@@ -306,8 +311,12 @@ fn sandbox_life_start() {
 
 /// The rest of the start of the life loop.
 fn sandbox_life_begin(stage_id: i16) {
-    if boss_of(stage_id) == BID_SINGYOKU {
-        singyoku_main();
+    match boss_of(stage_id) {
+        BID_SINGYOKU => singyoku_main(),
+        // Kikuri's blocking entrance animation runs in the first frame of the
+        // main loop.
+        BID_KIKURI => unsafe { input_strike = false },
+        _ => {}
     }
     unsafe {
         timer_initialized = true;
@@ -332,14 +341,26 @@ fn sandbox_stage_start(stage_id: i16) {
 
         let grp_fn = default_grp_fn;
         let mut grp_fn = core::str::from_utf8(&grp_fn).unwrap_or("ST0.GRP");
-        if boss_of(stage_id) == BID_SINGYOKU {
-            grp_fn = "boss1.grp";
-            singyoku_load();
+        let boss = boss_of(stage_id);
+        let mut clear_vram_page_0 = false;
+        match boss {
+            BID_SINGYOKU => {
+                grp_fn = "boss1.grp";
+                singyoku_load();
+            }
+            BID_KIKURI => {
+                grp_fn = "boss4.grp";
+                kikuri_load();
+                clear_vram_page_0 = true;
+            }
+            _ => {}
+        }
+        if boss != BID_NONE {
             first_stage_in_scene = true;
             items_reset();
         }
-        ptn_slot_stg_switch(boss_of(stage_id) != BID_NONE);
-        stage_entrance(stage_id % STAGES_PER_SCENE, grp_fn, false);
+        ptn_slot_stg_switch(boss != BID_NONE);
+        stage_entrance(stage_id % STAGES_PER_SCENE, grp_fn, clear_vram_page_0);
         hud_bg_snap_and_put();
 
         cardcombo_max = 0;
@@ -383,7 +404,7 @@ fn quit_to_op() -> ! {
 
 /// Skips the boss stages that aren't ported yet.
 fn sandbox_skip_unported_boss(stage_id: i16) -> i16 {
-    let id = if stage_is_boss(stage_id) && stage_id != BOSS_STAGE {
+    let id = if stage_is_boss(stage_id) && boss_of(stage_id) == BID_NONE {
         stage_id + 1
     } else {
         stage_id
@@ -392,16 +413,26 @@ fn sandbox_skip_unported_boss(stage_id: i16) -> i16 {
 }
 
 fn boss_of(stage_id: i16) -> boss_id_t {
+    let jigoku = unsafe { route } as i16 == ROUTE_JIGOKU;
     if stage_id == BOSS_STAGE {
         BID_SINGYOKU
+    } else if stage_id == ((2 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
+        BID_KIKURI
     } else {
         BID_NONE
     }
 }
 
 fn boss_free(stage_id: i16) {
-    if boss_of(stage_id) == BID_SINGYOKU {
-        singyoku_free();
+    match boss_of(stage_id) {
+        BID_SINGYOKU => singyoku_free(),
+        BID_KIKURI => {
+            kikuri_free();
+            // The original restarts its process after a boss fight.
+            shootout_lasers_reset();
+            unsafe { pellet_interlace = false };
+        }
+        _ => {}
     }
 }
 
@@ -522,9 +553,12 @@ pub fn main() {
                 timer_tick_and_put();
             }
 
-            if boss_of(stage_id) == BID_SINGYOKU {
-                singyoku_main();
+            match boss_of(stage_id) {
+                BID_SINGYOKU => singyoku_main(),
+                BID_KIKURI => kikuri_main(),
+                _ => {}
             }
+            shootout_lasers_update_hittest_and_render();
 
             orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id);
 
