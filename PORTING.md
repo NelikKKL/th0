@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 82 done, 12 partial, 50 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 41%).
+**Итого:** 89 done, 13 partial, 42 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 42%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -119,7 +119,7 @@
 | `ptn_data` (.hpp) | 36 | done |
 | `ptn_main` (.cpp) | 230 | done |
 | `ptn_snap` (.cpp) | 51 | done |
-| `scoredat` (.hpp) | 45 | todo |
+| `scoredat` (.hpp) | 45 | done |
 | `sprfmt_h` (.hpp) | 16 | done |
 | `stagedat` (.hpp) | 81 | done |
 
@@ -160,9 +160,9 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `regist` (.cpp+.hpp) | 734 | todo |
-| `score_nm` (.cpp) | 7 | todo |
-| `scorelod` (.cpp) | 125 | todo |
+| `regist` (.cpp+.hpp) | 734 | partial |
+| `score_nm` (.cpp) | 7 | done |
+| `scorelod` (.cpp) | 125 | done |
 
 ### `th01/main/`
 
@@ -172,7 +172,7 @@
 | `debug` (.cpp+.hpp) | 199 | todo |
 | `entity` (.hpp) | 24 | todo |
 | `extend` (.cpp+.hpp) | 25 | done |
-| `hiscore` (.cpp+.hpp) | 10 | todo |
+| `hiscore` (.cpp+.hpp) | 10 | done |
 | `particle` (.cpp+.hpp) | 192 | done |
 | `playfld` (.hpp) | 58 | done |
 | `select_r` (.cpp) | 38 | todo |
@@ -268,10 +268,10 @@
 | `hud` (.hpp) | 45 | done |
 | `item` (.hpp) | 5 | todo |
 | `op` (.hpp) | 45 | todo |
-| `regist` (.hpp) | 55 | todo |
+| `regist` (.hpp) | 55 | done |
 | `routesel` (.hpp) | 8 | todo |
-| `scoredat` (.hpp) | 11 | todo |
-| `title` (.hpp) | 3 | todo |
+| `scoredat` (.hpp) | 11 | done |
+| `title` (.hpp) | 3 | done |
 
 ### `th01/snd/`
 

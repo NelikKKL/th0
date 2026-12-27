@@ -11,5 +11,6 @@ pub mod ptn_0to1;
 pub mod ptn_data;
 pub mod ptn_main;
 pub mod ptn_snap;
+pub mod scoredat;
 pub mod sprfmt_h;
 pub mod stagedat;

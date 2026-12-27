@@ -2,7 +2,7 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses, scoring screens or high score entry.
+//! bosses or scoring screens.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -32,6 +32,10 @@ use crate::th01::hardware::scrollup::z_vsync_wait_and_scrollup;
 use crate::th01::main::bullet::pellet::*;
 use crate::th01::main::bullet::pellet_s::{pellet_speed_raise, to_pellet_speed};
 use crate::th01::main::extend::{extend_next, score_extend_update_and_render, SCORE_PER_EXTEND};
+use crate::th01::hiscore::regist::regist_menu;
+use crate::th01::main::hiscore::hiscore_load;
+use crate::th01::score::score_t;
+use crate::th01::shiftjis::scoredat::*;
 use crate::th01::main::hud::hud::*;
 use crate::th01::main::stage::item::*;
 use crate::th01::main::stage::timer::timer_tick_and_put;
@@ -39,7 +43,9 @@ use crate::th01::main::player::anim::{player_48x32, player_48x48};
 use crate::th01::main::player::orb::*;
 use crate::th01::main::player::player::*;
 use crate::th01::main::player::shot::Shots;
-use crate::th01::resident::{continues_total, frame_rand, rank, resident, resident_load, route};
+use crate::th01::resident::{
+    continues_total, frame_rand, rank, resident, resident_load, route, ROUTE_MAKAI,
+};
 use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_CARDFLIP_FN};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
 use crate::th01::sprites::main_ptn::*;
@@ -362,7 +368,14 @@ fn game_over(stage_id: i16) {
         extend_next = 1;
         resident.score = score as i32;
 
-        // TODO(port): regist_menu() (hiscore/regist.cpp)
+        let entered_route = if !stage_on_route(stage_id) {
+            SCOREDAT_ROUTE_SHRINE
+        } else if route as i16 == ROUTE_MAKAI {
+            SCOREDAT_ROUTE_MAKAI
+        } else {
+            SCOREDAT_ROUTE_JIGOKU
+        };
+        regist_menu(score as score_t, stage_id + 1, &entered_route);
 
         resident.stage_id = stage_id as u16;
     }
@@ -402,6 +415,7 @@ pub fn main() {
         arc_load(ARC_FN);
         scene_init_and_load(sandbox_scene(stage_id));
 
+        hiscore_load();
         hud_bg_load("mask.grf");
         bomb_kuji_load();
         player_48x48.load("miko_ac.bos");

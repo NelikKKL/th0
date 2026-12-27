@@ -1,6 +1,7 @@
 pub mod boss;
 pub mod bullet;
 pub mod extend;
+pub mod hiscore;
 pub mod hud;
 pub mod particle;
 pub mod player;

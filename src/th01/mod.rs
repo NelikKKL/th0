@@ -2,6 +2,7 @@ pub mod common;
 pub mod core;
 pub mod formats;
 pub mod hardware;
+pub mod hiscore;
 pub mod main;
 pub mod main_01;
 pub mod math;
