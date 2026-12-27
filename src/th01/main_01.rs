@@ -2,7 +2,7 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses, scoring screens or the Pause and continue menus.
+//! bosses, scoring screens or high score entry.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -24,7 +24,9 @@ use crate::th01::hardware::input_mf::*;
 use crate::th01::hardware::text::{text_color_reset, text_fill_black};
 use crate::th01::hardware::tram_x16::{TRAMCursor, TX_BLACK};
 use crate::th01::hardware::ztext::z_text_clear_inlined;
+use crate::th01::main::hud::menu::{continue_menu, pause_menu};
 use crate::th01::main::player::bomb::bomb_kuji_load;
+use crate::th01::main::player::gameover::player_gameover_animate;
 use crate::th01::shiftjis::entrance::touhou_reiiden_animate;
 use crate::th01::hardware::scrollup::z_vsync_wait_and_scrollup;
 use crate::th01::main::bullet::pellet::*;
@@ -37,7 +39,7 @@ use crate::th01::main::player::anim::{player_48x32, player_48x48};
 use crate::th01::main::player::orb::*;
 use crate::th01::main::player::player::*;
 use crate::th01::main::player::shot::Shots;
-use crate::th01::resident::{frame_rand, rank, resident, resident_load, route};
+use crate::th01::resident::{continues_total, frame_rand, rank, resident, resident_load, route};
 use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_CARDFLIP_FN};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
 use crate::th01::sprites::main_ptn::*;
@@ -294,6 +296,10 @@ fn sandbox_life_start() {
 /// The part of the original stage loop before the life loop.
 fn sandbox_stage_start(stage_id: i16) {
     unsafe {
+        resident.stage_id = stage_id as u16;
+        resident.route = route;
+        resident.score = score as i32;
+        resident.continues_total = continues_total;
         Pellets.unput_and_reset_nonclouds();
         Shots.unput_and_reset();
         player_invincible = false;
@@ -327,14 +333,44 @@ fn sandbox_stage_start(stage_id: i16) {
     unsafe { first_stage_in_scene = false };
 }
 
-/// Scene for the given stage on the Makai route.
+/// The original `scene_id` calculation.
 fn sandbox_scene(stage_id: i16) -> u8 {
-    [0, 1, 3, 5][(stage_id / STAGES_PER_SCENE) as usize]
+    let jigoku = unsafe { route } != 0;
+    match stage_id / STAGES_PER_SCENE {
+        0 => 0,
+        1 => if jigoku { 2 } else { 1 },
+        2 => if jigoku { 4 } else { 3 },
+        3 => if jigoku { 6 } else { 5 },
+        _ => 7,
+    }
 }
 
-/// TEMPORARY: Plays the non-boss stages of the Makai route instead of the
-/// original `main()`. Arrows move, Z shoots, X strikes or slides, Esc returns
-/// to the menu.
+fn quit_to_op() -> ! {
+    game_switch_binary();
+    execl("op");
+}
+
+/// The "Game Over" part at the end of the original `main()`.
+fn game_over(stage_id: i16) {
+    unsafe {
+        cards.free();
+        obstacles.free();
+        player_gameover_animate();
+        Shots.unput_and_reset();
+        Pellets.unput_and_reset_nonclouds();
+        stageobj_bgs_free();
+        extend_next = 1;
+        resident.score = score as i32;
+
+        // TODO(port): regist_menu() (hiscore/regist.cpp)
+
+        resident.stage_id = stage_id as u16;
+    }
+    continue_menu();
+}
+
+/// TEMPORARY: Plays the non-boss stages instead of the original `main()`.
+/// Arrows move, Z shoots, X strikes or slides, Esc pauses.
 pub fn main() {
     let mut stage_id: i16 = 0;
 
@@ -347,6 +383,13 @@ pub fn main() {
             score = resident.score as u32;
             extend_next = ((resident.score / SCORE_PER_EXTEND) + 1) as i16;
             frame_rand = resident.rand;
+            continues_total = resident.continues_total;
+            // Nonzero after continuing
+            stage_id = resident.stage_id as i16;
+            if stage_is_boss(stage_id) {
+                stage_id += 1;
+            }
+            stage_id %= 4 * STAGES_PER_SCENE;
             irand_init(resident.rand);
         } else {
             // Launched without OP.EXE
@@ -404,9 +447,8 @@ pub fn main() {
 
             orb_and_pellets_and_stage_unput_update_render__vsync_wait(stage_id);
 
-            if paused {
-                game_switch_binary();
-                execl("op");
+            if paused && pause_menu() {
+                quit_to_op();
             }
             score_extend_update_and_render();
 
@@ -441,9 +483,10 @@ pub fn main() {
             } else if player_is_hit {
                 z_vsync_wait_and_scrollup(0);
                 if rem_lives <= 0 {
-                    // TODO(port): continue menu and Game Over (gameover.cpp)
-                    game_switch_binary();
-                    execl("op");
+                    timer_initialized = false;
+                    pellet_destroy_score_delta_commit();
+                    game_over(stage_id);
+                    quit_to_op();
                 }
                 mdrv2_se_play(5);
                 resident.rem_lives -= 1;

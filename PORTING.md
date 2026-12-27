@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 78 done, 12 partial, 54 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 39%).
+**Итого:** 82 done, 12 partial, 50 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 41%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -137,7 +137,7 @@
 | `graph` (.cpp+.h) | 1174 | partial |
 | `grcg` (.hpp) | 11 | done |
 | `grcg8x8m` (.cpp+.hpp) | 32 | done |
-| `grp2xscs` (.cpp+.hpp) | 109 | todo |
+| `grp2xscs` (.cpp+.hpp) | 109 | done |
 | `grp_text` (.cpp+.hpp) | 52 | done |
 | `grph1to0` (.cpp+.hpp) | 35 | done |
 | `grpinv32` (.cpp+.hpp) | 102 | partial |
@@ -214,7 +214,7 @@
 |---|---:|---|
 | `hp` (.cpp+.hpp) | 184 | done |
 | `hud` (.cpp+.hpp) | 538 | done |
-| `menu` (.cpp+.hpp) | 280 | todo |
+| `menu` (.cpp+.hpp) | 280 | done |
 
 ### `th01/main/player/`
 
@@ -223,7 +223,7 @@
 | `anim` (.cpp+.hpp) | 293 | done |
 | `bomb` (.cpp+.hpp) | 273 | partial |
 | `bomb_d_f` (.cpp) | 16 | todo |
-| `gameover` (.cpp+.hpp) | 97 | todo |
+| `gameover` (.cpp+.hpp) | 97 | done |
 | `inv_spr` (.cpp) | 64 | todo |
 | `move` (.cpp) | 17 | done |
 | `orb` (.cpp+.hpp) | 297 | done |
@@ -265,7 +265,7 @@
 | `entrance` (.hpp) | 19 | done |
 | `fns` (.hpp) | 36 | partial |
 | `fwnum` (.hpp) | 6 | todo |
-| `hud` (.hpp) | 45 | todo |
+| `hud` (.hpp) | 45 | done |
 | `item` (.hpp) | 5 | todo |
 | `op` (.hpp) | 45 | todo |
 | `regist` (.hpp) | 55 | todo |

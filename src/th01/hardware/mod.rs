@@ -11,6 +11,7 @@ pub mod grp_text;
 pub mod grph1to0;
 pub mod grppfnfx;
 pub mod grppsafx;
+pub mod grp2xscs;
 pub mod grpinv32;
 pub mod input;
 pub mod input_mf;

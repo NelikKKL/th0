@@ -8,3 +8,12 @@ pub const INPUT_RIGHT: u8 = 1;
 pub const INPUT_LEFT: u8 = 2;
 pub const INPUT_RIGHT_LEFT: u8 = 3;
 pub const INPUT_LEFT_RIGHT: u8 = 3;
+
+pub fn input_reset_menu_related() {
+    use super::input_mf::{input_lr, input_ok, input_shot};
+    unsafe {
+        input_lr = INPUT_NONE;
+        input_shot = false;
+        input_ok = false;
+    }
+}

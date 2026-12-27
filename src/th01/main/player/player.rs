@@ -774,7 +774,7 @@ pub fn orb_player_hittest(repel_friction: i16) {
     }
 }
 
-fn player_miss_put() {
+pub fn player_miss_put() {
     orb_put_default();
     let alternate = if (irand() % 8) == 0 {
         PTN_MIKO_MISS_ALTERNATE - PTN_MIKO_MISS
