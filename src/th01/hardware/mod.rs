@@ -19,5 +19,6 @@ pub mod planar;
 pub mod scrollup;
 pub mod vplanset;
 pub mod text;
+pub mod tram_x16;
 pub mod vsync;
 pub mod ztext;

@@ -1,7 +1,5 @@
 //! Port of th01/main/player/player.hpp + player.cpp. The globals of the header
 //! are defined in main_01.cpp in the original.
-//!
-//! TODO(port): the bomb animation is a stub at the end of this file.
 
 use super::super::bullet::pellet::Pellets;
 use super::super::bullet::pellet_s::*;
@@ -9,6 +7,7 @@ use super::super::hud::hud::{hud_bombs_put, hud_lives_put};
 use super::super::stage::timer::timer_extend_and_put;
 use super::super::playfld::*;
 use super::anim::{player_48x32, player_48x48};
+use super::bomb::bomb_update_and_render;
 use super::orb::*;
 use super::r#move::*;
 use super::shot::Shots;
@@ -363,7 +362,7 @@ impl PlayerState {
             hud_bombs_put(rem_bombs as i16 + 1);
         }
         orb_player_hittest(1);
-        let done = bomb_update_and_render(bomb_frame);
+        let done = bomb_update_and_render(bomb_frame as i16);
         self.bomb_flag = if !done { BF_ACTIVE } else { BF_NONE };
         if done {
             self.bombing = false;
@@ -861,13 +860,4 @@ pub fn player_miss_animate_and_update() {
         timer_extend_and_put();
         pellet_speed_lower(to_pellet_speed(0.0), to_pellet_speed(-0.05));
     }
-}
-
-// Not ported yet
-// --------------
-
-/// bomb.cpp. Returns true once the animation is done.
-fn bomb_update_and_render(frame: u32) -> bool {
-    crate::todo_stub!("bomb_update_and_render (bomb.cpp)");
-    true
 }

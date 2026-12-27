@@ -1,7 +1,6 @@
 //! Port of th01/main/stage/timer.hpp + timer.cpp
-//!
-//! TODO(port): the HARRY UP text animation needs tram_x16.cpp.
 
+use crate::libs::master_lib::text::text_clear;
 use crate::pc98::*;
 use crate::th01::common::{STAGES_ON_ROUTE, STAGES_OUTSIDE_ROUTE};
 use crate::th01::formats::ptn::ptn_put_quarter_noalpha_8;
@@ -9,6 +8,7 @@ use crate::th01::formats::ptn_snap::ptn_snap_quarter_8;
 use crate::th01::hardware::frmdelay::frame_delay;
 use crate::th01::hardware::graph::{graph_accesspage_func, graph_putsa_fx};
 use crate::th01::hardware::grppsafx::FX_WEIGHT_BOLD;
+use crate::th01::hardware::tram_x16::{TRAMCursor, TX_BLACK};
 use crate::th01::main::bullet::pellet::*;
 use crate::th01::main::bullet::pellet_s::*;
 use crate::th01::main::playfld::*;
@@ -115,11 +115,32 @@ pub fn timer_extend_and_put() {
     }
 }
 
+/// Flashes "HARRY" and "UP" in giant letters.
 fn harryup_animate() {
+    let mut cursor = TRAMCursor::new();
+
     mdrv2_se_play(17);
-    // TODO(port): "HARRY UP" in giant TRAM letters during these two delays
+
+    // 5 halfwidth glyphs scaled by a factor of 16 exactly fit into one TRAM row
+    cursor.putkanji_for_5_rows(0x0020, TX_BLACK);
+    for line in 0..16 {
+        for ank in *b"HARRY" {
+            cursor.ank_row_put_red(ank, line);
+        }
+    }
     frame_delay(27);
+
+    cursor.rewind_to_topleft();
+    cursor.putkanji_for_5_rows(0x0020, TX_BLACK);
+    for line in 0..16 {
+        cursor.put_center_margin(TX_BLACK);
+        for ank in *b"UP" {
+            cursor.ank_row_put_red(ank, line);
+        }
+        cursor.put_center_margin(TX_BLACK);
+    }
     frame_delay(27);
+    text_clear();
 }
 
 fn pattern_harryup() {

@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 75 done, 12 partial, 57 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 36%).
+**Итого:** 78 done, 12 partial, 54 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 39%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -151,7 +151,7 @@
 | `planar` (.h) | 16 | done |
 | `scrollup` (.cpp+.hpp) | 55 | done |
 | `text` (.h) | 37 | done |
-| `tram_x16` (.cpp+.hpp) | 156 | todo |
+| `tram_x16` (.cpp+.hpp) | 156 | partial |
 | `vplanset` (.cpp+.h) | 14 | done |
 | `vsync` (.cpp+.hpp) | 108 | done |
 | `ztext` (.cpp+.hpp) | 251 | done |
@@ -221,13 +221,13 @@
 | Файл | Строк | Статус |
 |---|---:|---|
 | `anim` (.cpp+.hpp) | 293 | done |
-| `bomb` (.cpp+.hpp) | 273 | todo |
+| `bomb` (.cpp+.hpp) | 273 | partial |
 | `bomb_d_f` (.cpp) | 16 | todo |
 | `gameover` (.cpp+.hpp) | 97 | todo |
 | `inv_spr` (.cpp) | 64 | todo |
 | `move` (.cpp) | 17 | done |
 | `orb` (.cpp+.hpp) | 297 | done |
-| `player` (.cpp+.hpp) | 1129 | partial |
+| `player` (.cpp+.hpp) | 1129 | done |
 | `shot` (.cpp+.hpp) | 254 | done |
 
 ### `th01/main/stage/`
@@ -239,7 +239,7 @@
 | `palette` (.cpp+.hpp) | 17 | done |
 | `stageobj` (.cpp+.hpp) | 1256 | done |
 | `stages` (.hpp) | 36 | done |
-| `timer` (.cpp+.hpp) | 228 | partial |
+| `timer` (.cpp+.hpp) | 228 | done |
 
 ### `th01/math/`
 
@@ -262,7 +262,7 @@
 | `bonus` (.hpp) | 45 | todo |
 | `debug` (.hpp) | 34 | todo |
 | `end` (.hpp) | 83 | todo |
-| `entrance` (.hpp) | 19 | todo |
+| `entrance` (.hpp) | 19 | done |
 | `fns` (.hpp) | 36 | partial |
 | `fwnum` (.hpp) | 6 | todo |
 | `hud` (.hpp) | 45 | todo |

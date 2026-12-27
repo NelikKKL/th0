@@ -1,8 +1,8 @@
 //! Port of th01/main_01.cpp: REIIDEN.EXE.
 //!
-//! TODO(port): Only the globals, input_sense() and stage_entrance() are ported.
-//! `main()` is a temporary stage loop without bosses, scoring screens, the
-//! Pause and continue menus or the STAGE animation.
+//! TODO(port): Only the globals, input_sense(), stage_num_animate() and
+//! stage_entrance() are ported. `main()` is a temporary stage loop without
+//! bosses, scoring screens or the Pause and continue menus.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -19,7 +19,13 @@ use crate::th01::formats::pf::{arc_key, arc_load};
 use crate::th01::formats::ptn::{ptn_load, ptn_new};
 use crate::th01::hardware::graph::*;
 use crate::th01::hardware::input::*;
+use crate::th01::hardware::frmdelay::frame_delay;
 use crate::th01::hardware::input_mf::*;
+use crate::th01::hardware::text::{text_color_reset, text_fill_black};
+use crate::th01::hardware::tram_x16::{TRAMCursor, TX_BLACK};
+use crate::th01::hardware::ztext::z_text_clear_inlined;
+use crate::th01::main::player::bomb::bomb_kuji_load;
+use crate::th01::shiftjis::entrance::touhou_reiiden_animate;
 use crate::th01::hardware::scrollup::z_vsync_wait_and_scrollup;
 use crate::th01::main::bullet::pellet::*;
 use crate::th01::main::bullet::pellet_s::{pellet_speed_raise, to_pellet_speed};
@@ -193,10 +199,39 @@ pub fn input_reset_sense() {
     input_sense(true);
 }
 
+/// Flashes "STAGE" and the number in giant letters.
+pub fn stage_num_animate(stage_num_: u16) {
+    let digits = [b'0' + (stage_num_ / 10) as u8, b'0' + (stage_num_ % 10) as u8];
+    let mut cursor = TRAMCursor::new();
+
+    cursor.putkanji_for_5_rows(0x0020, TX_BLACK);
+    for line in 0..16 {
+        for ank in *b"STAGE" {
+            cursor.ank_row_put_red(ank, line);
+        }
+    }
+    cursor.putkanji_for_5_rows(0x0020, TX_BLACK); // putkanji_until_end()
+    frame_delay(35);
+
+    cursor.rewind_to_topleft();
+    cursor.putkanji_for_5_rows(0x0020, TX_BLACK);
+    for line in 0..16 {
+        cursor.put_center_margin(TX_BLACK);
+        for ank in digits {
+            cursor.ank_row_put_red(ank, line);
+        }
+        cursor.put_center_margin(TX_BLACK);
+    }
+    cursor.putkanji_for_5_rows(0x0020, TX_BLACK); // putkanji_until_end()
+    frame_delay(35);
+    z_text_clear_inlined();
+}
+
 pub fn stage_entrance(stage_id: i16, bg_fn: &str, clear_vram_page_0: bool) {
     unsafe {
         if first_stage_in_scene {
-            // TODO(port): text_fill_black(), text_color_reset()
+            text_fill_black();
+            text_color_reset();
             if bg_fn != "empty.grf" {
                 grp_put_palette_show(bg_fn);
             }
@@ -229,6 +264,10 @@ pub fn stage_entrance(stage_id: i16, bg_fn: &str, clear_vram_page_0: bool) {
         if clear_vram_page_0 {
             z_graph_clear();
         }
+        if stage_resets_game_state(stage_id) {
+            touhou_reiiden_animate();
+        }
+        stage_num_animate(stage_num as u16);
     }
 }
 
@@ -321,6 +360,7 @@ pub fn main() {
         scene_init_and_load(sandbox_scene(stage_id));
 
         hud_bg_load("mask.grf");
+        bomb_kuji_load();
         player_48x48.load("miko_ac.bos");
         player_48x32.load("miko_ac2.bos");
         ptn_load(PTN_SLOT_STG, PTN_STG_CARDFLIP_FN);
