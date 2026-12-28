@@ -1,4 +1,5 @@
 pub mod b05;
+pub mod b10j;
 pub mod b15j;
 pub mod boss;
 pub mod defeat;

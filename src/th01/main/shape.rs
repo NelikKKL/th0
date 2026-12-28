@@ -1,12 +1,14 @@
 //! Port of th01/main/shape.cpp
 //!
-//! TODO(port): only the ellipse arcs, not the hardcoded 8×8 sprites and line
-//! loops.
+//! TODO(port): only the ellipse arcs and line loops, not the hardcoded 8×8
+//! sprites.
 
 use crate::pc98::*;
 use crate::planar::*;
 use crate::th01::hardware::egcrect::egc_copy_rect_1_to_0_16;
-use crate::th01::hardware::graph::{grcg_off_func, grcg_setcolor_rmw};
+use crate::th01::hardware::graph::{
+    graph_r_line, graph_r_line_unput, grcg_off_func, grcg_setcolor_rmw,
+};
 use crate::th01::math::polar::{polar_x, polar_y};
 
 /// Draws the outline dots of an ellipse arc. Draws nothing if [angle_start]
@@ -90,4 +92,23 @@ pub fn shape_circle_put(x: screen_x_t, y: vram_y_t, radius: pixel_t, col: vc2, a
 
 pub fn shape_circle_sloppy_unput(x: screen_x_t, y: vram_y_t, radius: pixel_t, angle_step: u8) {
     shape_ellipse_arc_sloppy_unput(x, y, radius, radius, angle_step, 0x00, 0xFF);
+}
+
+/// Draws lines between all points, closing the loop.
+pub fn graph_r_lineloop_put(x: &[screen_x_t], y: &[vram_y_t], col: vc2) {
+    let count = x.len().min(y.len());
+    for i in 0..count {
+        let next = (i + 1) % count;
+        graph_r_line(x[i], y[i], x[next], y[next], col);
+    }
+}
+
+/// Like graph_r_lineloop_put(), but restores the pixels along the lines from
+/// VRAM page 1.
+pub fn graph_r_lineloop_unput(x: &[screen_x_t], y: &[vram_y_t]) {
+    let count = x.len().min(y.len());
+    for i in 0..count {
+        let next = (i + 1) % count;
+        graph_r_line_unput(x[i], y[i], x[next], y[next]);
+    }
 }

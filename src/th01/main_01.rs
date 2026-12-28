@@ -2,8 +2,8 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses. SinGyoku and Kikuri are the only bosses so far; the other boss
-//! stages are skipped.
+//! bosses. SinGyoku, Mima and Kikuri are the only bosses so far; the other
+//! boss stages are skipped.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -11,7 +11,9 @@ use crate::pc98::*;
 use crate::th01::common::{BOSS_STAGE, STAGES_PER_SCENE};
 use crate::th01::formats::ptn::ptn_free;
 use crate::th01::main::boss::b05::{singyoku_free, singyoku_load, singyoku_main};
+use crate::th01::main::boss::b10j::{mima_free, mima_load, mima_main};
 use crate::th01::main::boss::b15j::{kikuri_free, kikuri_load, kikuri_main};
+use crate::th01::main::bullet::missile::Missiles;
 use crate::th01::main::bullet::laser_s::{
     shootout_lasers_reset, shootout_lasers_update_hittest_and_render,
 };
@@ -313,6 +315,7 @@ fn sandbox_life_start() {
 fn sandbox_life_begin(stage_id: i16) {
     match boss_of(stage_id) {
         BID_SINGYOKU => singyoku_main(),
+        BID_MIMA => mima_main(),
         // Kikuri's blocking entrance animation runs in the first frame of the
         // main loop.
         BID_KIKURI => unsafe { input_strike = false },
@@ -347,6 +350,17 @@ fn sandbox_stage_start(stage_id: i16) {
             BID_SINGYOKU => {
                 grp_fn = "boss1.grp";
                 singyoku_load();
+            }
+            BID_MIMA => {
+                grp_fn = "boss3.grp";
+                // The original restarts its process here, so mima_load()
+                // starts out with a blank screen.
+                for page in [1, 0] {
+                    graph_accesspage_func(page);
+                    z_graph_clear();
+                }
+                mima_load();
+                Pellets.unknown_seven = 7;
             }
             BID_KIKURI => {
                 grp_fn = "boss4.grp";
@@ -416,6 +430,8 @@ fn boss_of(stage_id: i16) -> boss_id_t {
     let jigoku = unsafe { route } as i16 == ROUTE_JIGOKU;
     if stage_id == BOSS_STAGE {
         BID_SINGYOKU
+    } else if stage_id == (STAGES_PER_SCENE + BOSS_STAGE) && jigoku {
+        BID_MIMA
     } else if stage_id == ((2 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
         BID_KIKURI
     } else {
@@ -426,6 +442,12 @@ fn boss_of(stage_id: i16) -> boss_id_t {
 fn boss_free(stage_id: i16) {
     match boss_of(stage_id) {
         BID_SINGYOKU => singyoku_free(),
+        BID_MIMA => {
+            mima_free();
+            // The original restarts its process after a boss fight.
+            shootout_lasers_reset();
+            unsafe { Missiles.reset() };
+        }
         BID_KIKURI => {
             kikuri_free();
             // The original restarts its process after a boss fight.
@@ -555,6 +577,7 @@ pub fn main() {
 
             match boss_of(stage_id) {
                 BID_SINGYOKU => singyoku_main(),
+                BID_MIMA => mima_main(),
                 BID_KIKURI => kikuri_main(),
                 _ => {}
             }

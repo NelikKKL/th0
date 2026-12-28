@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 104 done, 13 partial, 27 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 54%).
+**Итого:** 109 done, 11 partial, 24 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 61%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -134,7 +134,7 @@
 | `egcstart` (.cpp) | 7 | done |
 | `egcwave` (.cpp+.hpp) | 43 | done |
 | `frmdelay` (.cpp+.h) | 9 | done |
-| `graph` (.cpp+.h) | 1174 | partial |
+| `graph` (.cpp+.h) | 1174 | done |
 | `grcg` (.hpp) | 11 | done |
 | `grcg8x8m` (.cpp+.hpp) | 32 | done |
 | `grp2xscs` (.cpp+.hpp) | 109 | done |
@@ -146,7 +146,7 @@
 | `input` (.hpp) | 110 | partial |
 | `input_mf` (.cpp) | 16 | done |
 | `input_rs` (.cpp) | 14 | todo |
-| `palette` (.h) | 144 | partial |
+| `palette` (.h) | 144 | done |
 | `pgtrans` (.cpp+.hpp) | 132 | done |
 | `planar` (.h) | 16 | done |
 | `scrollup` (.cpp+.hpp) | 55 | done |
@@ -184,7 +184,7 @@
 | Файл | Строк | Статус |
 |---|---:|---|
 | `b05` (.cpp) | 784 | done |
-| `b10j` (.cpp) | 1348 | todo |
+| `b10j` (.cpp) | 1348 | done |
 | `b10m` (.cpp) | 2066 | todo |
 | `b15j` (.cpp) | 1162 | done |
 | `b15m` (.cpp) | 2149 | todo |
@@ -203,7 +203,7 @@
 |---|---:|---|
 | `laser_s` (.cpp+.hpp) | 310 | done |
 | `line` (.cpp+.hpp) | 79 | todo |
-| `missile` (.cpp+.hpp) | 277 | todo |
+| `missile` (.cpp+.hpp) | 277 | done |
 | `pellet` (.cpp+.hpp) | 1039 | done |
 | `pellet_c` (.cpp+.hpp) | 55 | done |
 | `pellet_s` (.cpp+.hpp) | 49 | done |
@@ -291,7 +291,7 @@
 | `main_ptn` (.h) | 150 | done |
 | `pellet` (.h) | 4 | done |
 | `pellet_c` (.hpp) | 9 | done |
-| `pillar` (.hpp) | 2 | todo |
+| `pillar` (.hpp) | 2 | done |
 | `shape8x8` (.hpp) | 22 | todo |
 
 ## Стабы (портировать не нужно)

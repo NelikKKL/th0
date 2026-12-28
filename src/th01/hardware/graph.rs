@@ -1,8 +1,7 @@
 //! Port of th01/hardware/graph.cpp (+ graph.h, palette.h)
 //!
-//! TODO(port):
-//!  * `graph_r_lineloop_put()` / `graph_r_lineloop_unput()` are declared in
-//!    graph.h but implemented elsewhere.
+//! (`graph_r_lineloop_put()` / `graph_r_lineloop_unput()` are declared in
+//! graph.h, but implemented in shape.cpp, and therefore in main/shape.rs.)
 
 use super::egcrect::egc_copy_rect_1_to_0_16;
 use super::grcg::grcg_off;

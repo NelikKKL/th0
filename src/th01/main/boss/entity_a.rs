@@ -1,7 +1,7 @@
 //! Port of th01/main/boss/entity_a.hpp + entity_a.cpp: boss sprites from .BOS
 //! files.
 //!
-//! TODO(port): only what SinGyoku and Kikuri need. Line-wise and wave blitting, the
+//! TODO(port): only what SinGyoku, Mima and Kikuri need. Line-wise and wave blitting, the
 //! precise unblitting functions and CBossAnim are still missing.
 
 use crate::pc98::*;
@@ -159,6 +159,52 @@ impl CBossEntity {
             if vram_offset_row >= PLANE_SIZE as i16 {
                 break;
             }
+        }
+    }
+
+    /// Like unput_and_put_8(), but only blits the given [row] of [image] to
+    /// (left, y). Also supports unaligned X positions.
+    pub fn unput_and_put_1line(
+        &self,
+        left: screen_x_t,
+        y: vram_y_t,
+        image: i16,
+        row: pixel_t,
+    ) {
+        let Some(bos) = self.bos(image) else { return };
+        let vram_offset_row = vram_offset_shift(left, y);
+        let first_bit: i16 = left & 7;
+        let other_shift: i16 = 16 - first_bit;
+        let mut vram_offset = vram_offset_row;
+        let intended_y = vram_intended_y_for(vram_offset_row, left);
+        let mut bos_p = ((self.vram_w / 2) * row) as usize;
+
+        for _x in 0..(self.vram_w / 2) {
+            if (vram_offset / (ROW_SIZE as i16)) == intended_y {
+                let alpha: dots16_t = bos.alpha[bos_p];
+                let mask: dots16_t = if first_bit == 0 {
+                    alpha
+                } else {
+                    (alpha >> first_bit).wrapping_add(alpha << other_shift)
+                };
+                graph_accesspage_func(1);
+                let mut bg = [0u16; 4];
+                for (i, plane) in PLANES.into_iter().enumerate() {
+                    bg[i] = vram_chunk::<dots16_t>(plane, vram_offset) & mask;
+                }
+                graph_accesspage_func(0);
+                for (i, plane) in PLANES.into_iter().enumerate() {
+                    let mut fg: dots16_t = bos.planes[i][bos_p];
+                    if first_bit != 0 {
+                        // ZUN bug: Arithmetic shift on a signed value
+                        fg = (((fg as i16) >> first_bit) as dots16_t)
+                            .wrapping_add(fg << other_shift);
+                    }
+                    vram_put(plane, vram_offset, fg | bg[i]);
+                }
+            }
+            vram_offset = vram_offset.wrapping_add(2);
+            bos_p += 1;
         }
     }
 
