@@ -57,18 +57,20 @@ fn vertical_laser_is_drawn_hits_the_player_and_moves_out() {
     fresh();
     unsafe {
         player_invincible = false;
-        shootout_lasers[0].spawn(100, 16, 100, 400, 50, 10, 20, 8);
+        // Lasers are cut off right away outside the playfield, which starts
+        // at y = 64.
+        shootout_lasers[0].spawn(100, 64, 100, 400, 50, 10, 20, 8);
     }
     lasers_update(30);
     let m = machine();
-    assert_eq!((m.pixel(0, 99, 100), m.pixel(0, 100, 100), m.pixel(0, 107, 100)), (0, 10, 10));
+    assert_eq!((m.pixel(0, 99, 150), m.pixel(0, 100, 150), m.pixel(0, 107, 150)), (0, 10, 10));
     assert!(!unsafe { player_is_hit });
 
     lasers_update(200);
     assert!(unsafe { player_is_hit });
     assert!(!unsafe { shootout_lasers[0].alive });
     // Fully unblitted again
-    assert_eq!(machine().pixel(0, 100, 100), 0);
+    assert_eq!(machine().pixel(0, 100, 150), 0);
 }
 
 #[test]
