@@ -5,4 +5,5 @@ pub mod laser_s;
 pub mod main_ptn;
 pub mod pellet;
 pub mod pillar;
+pub mod shape8x8;
 pub mod pellet_c;

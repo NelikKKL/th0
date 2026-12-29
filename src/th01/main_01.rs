@@ -2,8 +2,8 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses. SinGyoku, Mima and Kikuri are the only bosses so far; the other
-//! boss stages are skipped.
+//! bosses. All bosses of the Jigoku route are ported; the Makai-exclusive ones
+//! are still skipped.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -13,6 +13,9 @@ use crate::th01::formats::ptn::ptn_free;
 use crate::th01::main::boss::b05::{singyoku_free, singyoku_load, singyoku_main};
 use crate::th01::main::boss::b10j::{mima_free, mima_load, mima_main};
 use crate::th01::main::boss::b15j::{kikuri_free, kikuri_load, kikuri_main};
+use crate::th01::main::boss::b20j::{
+    konngara_free, konngara_init, konngara_load_and_entrance, konngara_main,
+};
 use crate::th01::main::bullet::missile::Missiles;
 use crate::th01::main::bullet::laser_s::{
     shootout_lasers_reset, shootout_lasers_update_hittest_and_render,
@@ -57,7 +60,8 @@ use crate::th01::main::player::orb::*;
 use crate::th01::main::player::player::*;
 use crate::th01::main::player::shot::Shots;
 use crate::th01::resident::{
-    continues_total, frame_rand, rank, resident, resident_load, route, ROUTE_JIGOKU, ROUTE_MAKAI,
+    continues_total, frame_rand, rank, resident, resident_load, route, ES_MAKAI, ROUTE_JIGOKU,
+    ROUTE_MAKAI,
 };
 use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_BOSS_FN, PTN_STG_CARDFLIP_FN};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
@@ -367,6 +371,10 @@ fn sandbox_stage_start(stage_id: i16) {
                 kikuri_load();
                 clear_vram_page_0 = true;
             }
+            BID_KONNGARA => {
+                konngara_init();
+                Pellets.unknown_seven = 7;
+            }
             _ => {}
         }
         if boss != BID_NONE {
@@ -374,7 +382,11 @@ fn sandbox_stage_start(stage_id: i16) {
             items_reset();
         }
         ptn_slot_stg_switch(boss != BID_NONE);
-        stage_entrance(stage_id % STAGES_PER_SCENE, grp_fn, clear_vram_page_0);
+        if boss == BID_KONNGARA {
+            konngara_load_and_entrance();
+        } else {
+            stage_entrance(stage_id % STAGES_PER_SCENE, grp_fn, clear_vram_page_0);
+        }
         hud_bg_snap_and_put();
 
         cardcombo_max = 0;
@@ -434,6 +446,8 @@ fn boss_of(stage_id: i16) -> boss_id_t {
         BID_MIMA
     } else if stage_id == ((2 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
         BID_KIKURI
+    } else if stage_id == ((3 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
+        BID_KONNGARA
     } else {
         BID_NONE
     }
@@ -448,6 +462,11 @@ fn boss_free(stage_id: i16) {
             shootout_lasers_reset();
             unsafe { Missiles.reset() };
         }
+        BID_KONNGARA => {
+            konngara_free();
+            shootout_lasers_reset();
+            unsafe { pellet_interlace = false };
+        }
         BID_KIKURI => {
             kikuri_free();
             // The original restarts its process after a boss fight.
@@ -457,6 +476,9 @@ fn boss_free(stage_id: i16) {
         _ => {}
     }
 }
+
+/// Set by the final boss of a route once it has been defeated.
+pub static mut game_cleared: bool = false;
 
 /// Specifies whether PTN_SLOT_STG contains the trimmed-down sprite set for
 /// boss stages.
@@ -546,6 +568,7 @@ pub fn main() {
         card_flip_cycle = (irand() % CARD_FLIP_CYCLE_INITIAL_MAX as i16) as u8;
         first_stage_in_scene = true;
         timer_initialized = false;
+        game_cleared = false;
         items_reset();
         player_left = PLAYER_LEFT_START;
         sandbox_stage_start(stage_id);
@@ -579,6 +602,7 @@ pub fn main() {
                 BID_SINGYOKU => singyoku_main(),
                 BID_MIMA => mima_main(),
                 BID_KIKURI => kikuri_main(),
+                BID_KONNGARA => konngara_main(),
                 _ => {}
             }
             shootout_lasers_update_hittest_and_render();
@@ -589,6 +613,19 @@ pub fn main() {
                 quit_to_op();
             }
             score_extend_update_and_render();
+
+            if game_cleared {
+                resident.end_flag = ES_MAKAI + route as i16;
+                resident.score = score as i32;
+                if resident.score > resident.score_highest {
+                    resident.score_highest = resident.score;
+                }
+                frame_delay(120);
+                boss_free(stage_id);
+                // TODO(port): FUUIN.EXE (endings, verdict and high score
+                // entry) should be launched here instead of OP.EXE.
+                quit_to_op();
+            }
 
             if stage_cleared {
                 stage_cleared = false;

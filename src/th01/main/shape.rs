@@ -1,15 +1,52 @@
 //! Port of th01/main/shape.cpp
 //!
-//! TODO(port): only the ellipse arcs and line loops, not the hardcoded 8×8
-//! sprites.
+//! TODO(port): `shape8x8_invincibility_put()` isn't here yet.
 
 use crate::pc98::*;
 use crate::planar::*;
-use crate::th01::hardware::egcrect::egc_copy_rect_1_to_0_16;
+use crate::th01::hardware::egcrect::{egc_copy_rect_1_to_0_16, egc_copy_rect_1_to_0_16_word_w};
+use crate::th01::hardware::grcg8x8m::grcg_put_8x8_mono;
 use crate::th01::hardware::graph::{
     graph_r_line, graph_r_line_unput, grcg_off_func, grcg_setcolor_rmw,
 };
 use crate::th01::math::polar::{polar_x, polar_y};
+use crate::th01::sprites::shape8x8::sSHAPE8X8;
+
+pub const SHAPE8X8_DIAMOND: usize = 0;
+pub const SHAPE8X8_STAR: usize = 1;
+pub const SHAPE8X8_FLAKE: usize = 2;
+
+pub const DIAMOND_W: pixel_t = 8;
+pub const DIAMOND_H: pixel_t = 8;
+
+fn shape8x8_put(shape: usize, left: screen_x_t, top: vram_y_t, col: vc2) {
+    if (left < 0) || (left >= RES_X) || (top < 0) || (top >= RES_Y) {
+        return;
+    }
+    grcg_put_8x8_mono(
+        vram_offset_divmul(left, top),
+        (left % BYTE_DOTS) as i8,
+        &sSHAPE8X8[shape],
+        col,
+    );
+}
+
+pub fn shape8x8_diamond_put(left: screen_x_t, top: vram_y_t, col: vc2) {
+    shape8x8_put(SHAPE8X8_DIAMOND, left, top, col);
+}
+
+pub fn shape8x8_star_put(left: screen_x_t, top: vram_y_t, col: vc2) {
+    shape8x8_put(SHAPE8X8_STAR, left, top, col);
+}
+
+pub fn shape8x8_flake_put(left: screen_x_t, top: vram_y_t, col: vc2) {
+    shape8x8_put(SHAPE8X8_FLAKE, left, top, col);
+}
+
+/// `shape8x8_sloppy_unput()`
+pub fn shape8x8_sloppy_unput(left: screen_x_t, top: vram_y_t) {
+    egc_copy_rect_1_to_0_16_word_w(left, top, DIAMOND_W, DIAMOND_H);
+}
 
 /// Draws the outline dots of an ellipse arc. Draws nothing if [angle_start]
 /// == [angle_end].

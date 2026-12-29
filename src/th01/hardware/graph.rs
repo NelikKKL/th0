@@ -318,6 +318,49 @@ pub fn z_palette_black() {
     }
 }
 
+/// `z_palette_set_black()`: sets all colors in both the hardware palette and
+/// [z_Palettes] to #000.
+pub fn z_palette_set_black() {
+    unsafe {
+        z_Palettes = Palette4 { colors: [RGB4::default(); COLOR_COUNT] };
+        let pal = z_Palettes;
+        z_palette_set_all_show(&pal);
+    }
+}
+
+/// `z_palette_black_out_step()`
+pub fn z_palette_black_out_step() {
+    unsafe {
+        for col in 0..COLOR_COUNT {
+            for comp in 0..COMPONENT_COUNT {
+                let v = z_Palettes[col].v(comp);
+                if v > 0 {
+                    z_Palettes[col].set_v(comp, v - 1);
+                }
+            }
+        }
+        let pal = z_Palettes;
+        z_palette_set_all_show(&pal);
+    }
+}
+
+/// `z_palette_black_in_step_to()`: performs a single ramping step from
+/// [z_Palettes] to [target].
+pub fn z_palette_black_in_step_to(target: &Palette4) {
+    unsafe {
+        for col in 0..COLOR_COUNT {
+            for comp in 0..COMPONENT_COUNT {
+                let v = z_Palettes[col].v(comp);
+                if target[col].v(comp) > v {
+                    z_Palettes[col].set_v(comp, v + 1);
+                }
+            }
+        }
+        let pal = z_Palettes;
+        z_palette_set_all_show(&pal);
+    }
+}
+
 /// Fades all hardware colors from #000 to their value in `z_Palettes`.
 pub fn z_palette_black_in() {
     let mut fadepal = Palette4 { colors: [RGB4::default(); COLOR_COUNT] };

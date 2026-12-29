@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 109 done, 11 partial, 24 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 61%).
+**Итого:** 112 done, 11 partial, 21 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 67%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -55,7 +55,7 @@
 | `super_put_8` | done | src/libs/master_lib/super_.rs |
 | `super_wave_put` | done | src/libs/master_lib/super_.rs |
 | `text_clear` | done | src/libs/master_lib/text.rs |
-| `text_fillca` | todo |  |
+| `text_fillca` | done | src/libs/master_lib/text.rs |
 | `text_width` | todo |  |
 | `text_cursor_hide` | done | src/libs/master_lib/text.rs |
 | `text_systemline_hide` | done | src/libs/master_lib/text.rs |
@@ -177,7 +177,7 @@
 | `playfld` (.hpp) | 58 | done |
 | `select_r` (.cpp) | 38 | done |
 | `shape` (.cpp+.hpp) | 302 | partial |
-| `spawnray` (.hpp) | 33 | todo |
+| `spawnray` (.hpp) | 33 | done |
 
 ### `th01/main/boss/`
 
@@ -188,7 +188,7 @@
 | `b10m` (.cpp) | 2066 | todo |
 | `b15j` (.cpp) | 1162 | done |
 | `b15m` (.cpp) | 2149 | todo |
-| `b20j` (.cpp) | 1844 | todo |
+| `b20j` (.cpp) | 1844 | done |
 | `b20m` (.cpp) | 2968 | todo |
 | `boss` (.hpp) | 117 | done |
 | `defeat` (.cpp+.hpp) | 218 | done |
@@ -292,7 +292,7 @@
 | `pellet` (.h) | 4 | done |
 | `pellet_c` (.hpp) | 9 | done |
 | `pillar` (.hpp) | 2 | done |
-| `shape8x8` (.hpp) | 22 | todo |
+| `shape8x8` (.hpp) | 22 | done |
 
 ## Стабы (портировать не нужно)
 
