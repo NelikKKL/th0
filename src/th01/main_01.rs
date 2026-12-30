@@ -2,8 +2,8 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses. All bosses of the Jigoku route are ported; the Makai-exclusive ones
-//! are still skipped.
+//! bosses. All bosses of the Jigoku route and YuugenMagan are ported; Elis and
+//! Sariel are still skipped.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -12,6 +12,7 @@ use crate::th01::common::{BOSS_STAGE, STAGES_PER_SCENE};
 use crate::th01::formats::ptn::ptn_free;
 use crate::th01::main::boss::b05::{singyoku_free, singyoku_load, singyoku_main};
 use crate::th01::main::boss::b10j::{mima_free, mima_load, mima_main};
+use crate::th01::main::boss::b10m::{yuugenmagan_free, yuugenmagan_load, yuugenmagan_main};
 use crate::th01::main::boss::b15j::{kikuri_free, kikuri_load, kikuri_main};
 use crate::th01::main::boss::b20j::{
     konngara_free, konngara_init, konngara_load_and_entrance, konngara_main,
@@ -368,6 +369,11 @@ fn sandbox_stage_start(stage_id: i16) {
                 mima_load();
                 Pellets.unknown_seven = 7;
             }
+            BID_YUUGENMAGAN => {
+                grp_fn = "boss2.grp";
+                yuugenmagan_load();
+                Pellets.unknown_seven = 7;
+            }
             BID_KIKURI => {
                 grp_fn = "boss4.grp";
                 kikuri_load();
@@ -444,8 +450,12 @@ fn boss_of(stage_id: i16) -> boss_id_t {
     let jigoku = unsafe { route } as i16 == ROUTE_JIGOKU;
     if stage_id == BOSS_STAGE {
         BID_SINGYOKU
-    } else if stage_id == (STAGES_PER_SCENE + BOSS_STAGE) && jigoku {
-        BID_MIMA
+    } else if stage_id == (STAGES_PER_SCENE + BOSS_STAGE) {
+        if jigoku {
+            BID_MIMA
+        } else {
+            BID_YUUGENMAGAN
+        }
     } else if stage_id == ((2 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
         BID_KIKURI
     } else if stage_id == ((3 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
@@ -460,6 +470,12 @@ fn boss_free(stage_id: i16) {
         BID_SINGYOKU => singyoku_free(),
         BID_MIMA => {
             mima_free();
+            // The original restarts its process after a boss fight.
+            shootout_lasers_reset();
+            unsafe { Missiles.reset() };
+        }
+        BID_YUUGENMAGAN => {
+            yuugenmagan_free();
             // The original restarts its process after a boss fight.
             shootout_lasers_reset();
             unsafe { Missiles.reset() };
@@ -603,6 +619,7 @@ pub fn main() {
             match boss_of(stage_id) {
                 BID_SINGYOKU => singyoku_main(),
                 BID_MIMA => mima_main(),
+                BID_YUUGENMAGAN => yuugenmagan_main(),
                 BID_KIKURI => kikuri_main(),
                 BID_KONNGARA => konngara_main(),
                 _ => {}

@@ -1,7 +1,7 @@
 //! Port of th01/main/boss/entity_a.hpp + entity_a.cpp: boss sprites from .BOS
 //! files.
 //!
-//! TODO(port): only what SinGyoku, Mima and Kikuri need. Line-wise and wave blitting, the
+//! TODO(port): only what the ported bosses need. Line-wise and wave blitting, the
 //! precise unblitting functions and CBossAnim are still missing.
 
 use crate::pc98::*;
@@ -66,6 +66,8 @@ pub struct CBossEntity {
 pub static mut boss_entity_0: CBossEntity = CBossEntity::new();
 pub static mut boss_entity_1: CBossEntity = CBossEntity::new();
 pub static mut boss_entity_2: CBossEntity = CBossEntity::new();
+pub static mut boss_entity_3: CBossEntity = CBossEntity::new();
+pub static mut boss_entity_4: CBossEntity = CBossEntity::new();
 
 impl CBossEntity {
     pub const fn new() -> CBossEntity {
