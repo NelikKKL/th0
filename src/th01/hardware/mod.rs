@@ -15,6 +15,7 @@ pub mod grp2xscs;
 pub mod grpinv32;
 pub mod input;
 pub mod input_mf;
+pub mod input_rs;
 pub mod pgtrans;
 pub mod planar;
 pub mod scrollup;

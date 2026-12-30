@@ -1,10 +1,8 @@
 //! Port of th01/hiscore/regist.hpp + regist.cpp: the high score table and name
-//! entry screen, as compiled into REIIDEN.EXE (the `BINARY == 'M'` branches and
-//! the macros of main_19.cpp).
-//!
-//! TODO(port): FUUIN.EXE compiles the same file with different macros
-//! (fuuin_02.cpp): no input timeout, no jump to the Enter key, and a different
-//! title. To be added together with th01/fuuin_*.cpp.
+//! entry screen. The original compiles this file into both REIIDEN.EXE
+//! (`BINARY == 'M'`, with the macros of main_19.cpp) and FUUIN.EXE
+//! (`BINARY == 'E'`, with those of fuuin_02.cpp). Here, the FUUIN.EXE branches
+//! are selected by [regist_in_fuuin].
 //!
 //! The original spins without waiting for vsync while there's no input. Here,
 //! those loops call `vsync_tick()`, as the screen would otherwise never be
@@ -32,6 +30,34 @@ use crate::th01::score::{score_t, SCORE_DIGITS};
 use crate::th01::shiftjis::fns::REGIST_BG_CLEARED;
 use crate::th01::shiftjis::regist::*;
 use crate::th01::v_colors::V_WHITE;
+
+/// Set by FUUIN.EXE.
+pub static mut regist_in_fuuin: bool = false;
+
+fn regist_input_sense() {
+    if unsafe { regist_in_fuuin } {
+        crate::th01::fuuin_02::input_sense(false);
+    } else {
+        input_sense(false);
+    }
+}
+
+fn regist_input_reset_sense() {
+    if unsafe { regist_in_fuuin } {
+        crate::th01::fuuin_02::input_reset_sense();
+    } else {
+        input_reset_sense();
+    }
+}
+
+/// Each binary has its own frame_delay().
+fn regist_frame_delay(frames: u16) {
+    if unsafe { regist_in_fuuin } {
+        crate::th01::fuuin_04::frame_delay(frames);
+    } else {
+        frame_delay(frames);
+    }
+}
 
 pub const COL_REGIST_SELECTED: i16 = 3; // V_GREEN
 pub const COL_REGIST_REGULAR: i16 = V_WHITE as i16;
@@ -367,7 +393,7 @@ pub fn regist_on_shot(
 
     if kanji != 0 {
         set_kanji_at(entered_name, *entered_name_cursor, kanji);
-        if *entered_name_cursor == CURSOR_MAX {
+        if *entered_name_cursor == CURSOR_MAX && !unsafe { regist_in_fuuin } {
             unsafe { regist_jump_to_enter = true };
         }
         if *entered_name_cursor < CURSOR_MAX {
@@ -543,9 +569,9 @@ pub fn regist_name_enter(entered_place: usize) {
     let mut top = LOWER_TOP;
     let mut entered_name_cursor: i16 = 0;
 
-    input_reset_sense();
+    regist_input_reset_sense();
     loop {
-        input_sense(false);
+        regist_input_sense();
         let input_ret =
             regist_on_input(&mut left, &mut top, &mut entered_name, &mut entered_name_cursor);
         if input_ret == RI_ENTER {
@@ -554,15 +580,15 @@ pub fn regist_name_enter(entered_place: usize) {
         if unsafe { input_ok } {
             break;
         }
-        if timeout > 1000 {
+        if timeout > 1000 && !unsafe { regist_in_fuuin } {
             break;
         }
         if input_ret == RI_NONE {
             vsync_tick(); // web-only, see the module comment
             continue;
         }
-        frame_delay(4);
-        timeout += 1;
+        regist_frame_delay(4);
+        timeout = timeout.wrapping_add(1);
     }
     unsafe {
         input_ok = false;
@@ -577,6 +603,11 @@ const PLACE_NONE: usize = SCOREDAT_PLACES + 20;
 const SCOREDAT_NOT_CLEARED: i16 = SCOREDAT_CLEARED - 10;
 
 fn regist_bg_put(stage_num_or_scoredat_constant: i16) {
+    // (FUUIN.EXE keeps the background of its verdict screen.)
+    if unsafe { regist_in_fuuin } {
+        return;
+    }
+
     z_graph_clear_0();
     z_palette_black();
     graph_accesspage_func(1);
@@ -591,6 +622,13 @@ fn regist_bg_put(stage_num_or_scoredat_constant: i16) {
 }
 
 fn regist_title_put(left: screen_x_t, stage_num_or_scoredat_constant: i16, col_and_fx: i16) {
+    if unsafe { regist_in_fuuin } {
+        let rank_str = REGIST_TITLE_RANKS[unsafe { rank } as usize];
+        let title = format!("{}{}", REGIST_TITLE_WITH_SPACE, rank_str);
+        str_put(left, TITLE_TOP, col_and_fx, &title);
+        return;
+    }
+
     let (title, top) = if stage_num_or_scoredat_constant < SCOREDAT_NOT_CLEARED {
         (REGIST_TITLE_WITH_SPACE, TITLE_BACK_TOP)
     } else {
@@ -671,7 +709,7 @@ pub fn regist_menu(
         place += 1;
     }
 
-    input_reset_sense();
+    regist_input_reset_sense();
 
     if place < SCOREDAT_PLACES {
         unsafe {
@@ -730,7 +768,7 @@ pub fn regist_menu(
         input_shot = true;
     }
     loop {
-        input_sense(false);
+        regist_input_sense();
         if unsafe { !input_ok || !input_shot } {
             break;
         }

@@ -1,6 +1,10 @@
 pub mod common;
 pub mod core;
+pub mod end;
 pub mod formats;
+pub mod fuuin_01;
+pub mod fuuin_02;
+pub mod fuuin_04;
 pub mod hardware;
 pub mod hiscore;
 pub mod main;

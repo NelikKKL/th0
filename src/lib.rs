@@ -54,6 +54,14 @@ pub extern "C" fn op_main() {
     th01::op_01::main();
 }
 
+/// Entry point of FUUIN.EXE (th01/fuuin_01.cpp): endings, verdict screen, and
+/// high score entry.
+#[no_mangle]
+pub extern "C" fn fuuin_main() {
+    host::init();
+    th01::fuuin_01::main();
+}
+
 /// Entry point of REIIDEN.EXE (th01/main_01.cpp). For now, a sandbox with the
 /// player, the Orb and some pellets.
 #[no_mangle]

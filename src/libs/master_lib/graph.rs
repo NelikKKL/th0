@@ -47,3 +47,10 @@ pub fn graph_start() {
 
 /// graph_mode_change(): PC-9821 256-color mode switch. No-op here.
 pub fn graph_mode_change(_on: bool) {}
+
+/// graph_scrollup.asm: shows [line] at the top of the screen. Unlike
+/// z_vsync_wait_and_scrollup(), doesn't wait for VSync.
+pub fn graph_scrollup(line: i16) {
+    let line = (line as i32).rem_euclid(crate::pc98::RES_Y as i32) as usize;
+    machine().scroll_top = line;
+}

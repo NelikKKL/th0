@@ -63,7 +63,9 @@ use crate::th01::resident::{
     continues_total, frame_rand, rank, resident, resident_load, route, ES_MAKAI, ROUTE_JIGOKU,
     ROUTE_MAKAI,
 };
-use crate::th01::shiftjis::fns::{ARC_FN, ARC_KEY, PTN_STG_BOSS_FN, PTN_STG_CARDFLIP_FN};
+use crate::th01::shiftjis::fns::{
+    ARC_FN, ARC_KEY, BINARY_END, PTN_STG_BOSS_FN, PTN_STG_CARDFLIP_FN,
+};
 use crate::th01::snd::mdrv2::mdrv2_se_play;
 use crate::th01::sprites::main_ptn::*;
 
@@ -621,10 +623,8 @@ pub fn main() {
                     resident.score_highest = resident.score;
                 }
                 frame_delay(120);
-                boss_free(stage_id);
-                // TODO(port): FUUIN.EXE (endings, verdict and high score
-                // entry) should be launched here instead of OP.EXE.
-                quit_to_op();
+                game_switch_binary();
+                execl(BINARY_END);
             }
 
             if stage_cleared {

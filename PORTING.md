@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 112 done, 11 partial, 21 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 67%).
+**Итого:** 123 done, 8 partial, 13 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 72%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -33,7 +33,7 @@
 | `graph_accesspage` | done | src/libs/master_lib/graph.rs |
 | `graph_showpage` | done | src/libs/master_lib/graph.rs |
 | `graph_mode_change` | done | src/libs/master_lib/graph.rs |
-| `graph_scrollup` | todo |  |
+| `graph_scrollup` | done | src/libs/master_lib/graph.rs |
 | `graph_pi_load_pack` | todo |  |
 | `grc_setclip` | done | src/libs/master_lib/clip.rs |
 | `grcg_setcolor` | done | src/libs/master_lib/grcg.rs |
@@ -75,9 +75,9 @@
 | Файл | Строк | Статус |
 |---|---:|---|
 | `common` (.h) | 17 | done |
-| `fuuin_01` (.cpp) | 119 | todo |
-| `fuuin_02` (.cpp) | 112 | todo |
-| `fuuin_04` (.cpp) | 125 | todo |
+| `fuuin_01` (.cpp) | 119 | done |
+| `fuuin_02` (.cpp) | 112 | done |
+| `fuuin_04` (.cpp) | 125 | done |
 | `main_01` (.cpp) | 1005 | partial |
 | `main_19` (.cpp) | 114 | todo |
 | `op_01` (.cpp) | 875 | done |
@@ -98,9 +98,9 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `end` (.cpp+.hpp) | 612 | todo |
-| `pic` (.cpp+.hpp) | 70 | todo |
-| `type` (.hpp) | 20 | todo |
+| `end` (.cpp+.hpp) | 612 | done |
+| `pic` (.cpp+.hpp) | 70 | done |
+| `type` (.hpp) | 20 | done |
 
 ### `th01/formats/`
 
@@ -110,7 +110,7 @@
 | `cfg` (.hpp) | 24 | done |
 | `grc` (.cpp+.hpp) | 148 | done |
 | `grf` (.hpp) | 26 | done |
-| `grp` (.cpp+.h) | 175 | partial |
+| `grp` (.cpp+.h) | 175 | done |
 | `grz` (.cpp+.h) | 303 | done |
 | `img_data` (.cpp) | 67 | done |
 | `pf` (.cpp+.hpp) | 293 | done |
@@ -143,9 +143,9 @@
 | `grpinv32` (.cpp+.hpp) | 102 | done |
 | `grppfnfx` (.cpp) | 36 | done |
 | `grppsafx` (.cpp+.h) | 192 | done |
-| `input` (.hpp) | 110 | partial |
+| `input` (.hpp) | 110 | done |
 | `input_mf` (.cpp) | 16 | done |
-| `input_rs` (.cpp) | 14 | todo |
+| `input_rs` (.cpp) | 14 | done |
 | `palette` (.h) | 144 | done |
 | `pgtrans` (.cpp+.hpp) | 132 | done |
 | `planar` (.h) | 16 | done |
@@ -160,7 +160,7 @@
 
 | Файл | Строк | Статус |
 |---|---:|---|
-| `regist` (.cpp+.hpp) | 734 | partial |
+| `regist` (.cpp+.hpp) | 734 | done |
 | `score_nm` (.cpp) | 7 | done |
 | `scorelod` (.cpp) | 125 | done |
 
@@ -261,7 +261,7 @@
 |---|---:|---|
 | `bonus` (.hpp) | 45 | done |
 | `debug` (.hpp) | 34 | todo |
-| `end` (.hpp) | 83 | todo |
+| `end` (.hpp) | 83 | done |
 | `entrance` (.hpp) | 19 | done |
 | `fns` (.hpp) | 36 | partial |
 | `fwnum` (.hpp) | 6 | done |

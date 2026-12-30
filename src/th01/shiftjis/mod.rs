@@ -1,6 +1,7 @@
 pub mod entrance;
 pub mod fns;
 pub mod bonus;
+pub mod end;
 pub mod fwnum;
 pub mod hud;
 pub mod regist;

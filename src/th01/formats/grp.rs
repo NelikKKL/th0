@@ -16,9 +16,8 @@
 //! implements the actual format by directly decoding an image to VRAM.
 //! All .GRP images are assumed to be 640×400.
 //!
-//! TODO(port): the `BINARY == 'E'` functions (`grp_palette_tone`,
-//! `grp_palette_settone()`, `grp_palette_black_out()`, ... ) exist only in the
-//! ending's executable and are ported with th01/end/.
+//! (The `BINARY == 'E'` functions, `grp_palette_settone()` and the fades, only
+//! exist in the ending's executable, and are in fuuin_04.rs.)
 
 use super::img_data::*;
 use crate::libs::master_lib::file::*;

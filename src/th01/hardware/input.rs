@@ -1,7 +1,7 @@
 //! Port of the constants of th01/hardware/input.hpp.
 //!
-//! TODO(port): the `input_onchange*` / `input_pause_ok_sense` macros are
-//! ported together with their only users (main_01.cpp, op_01.cpp, fuuin_*.cpp).
+//! (The `input_onchange*` / `input_pause_ok_sense` macros are ported together
+//! with their only users: main_01.rs, op_01.rs, and fuuin_02.rs.)
 
 pub const INPUT_NONE: u8 = 0;
 pub const INPUT_RIGHT: u8 = 1;
