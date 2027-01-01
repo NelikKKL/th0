@@ -2,8 +2,7 @@
 //!
 //! TODO(port): Only the globals, input_sense(), stage_num_animate() and
 //! stage_entrance() are ported. `main()` is a temporary stage loop without
-//! bosses. All bosses of the Jigoku route and YuugenMagan are ported; Elis and
-//! Sariel are still skipped.
+//! bosses. All bosses except for Sariel are ported; her stage is still skipped.
 
 use crate::libs::master_lib::key::{key_sense, key_start};
 use crate::libs::master_lib::random::{irand, irand_init};
@@ -14,6 +13,7 @@ use crate::th01::main::boss::b05::{singyoku_free, singyoku_load, singyoku_main};
 use crate::th01::main::boss::b10j::{mima_free, mima_load, mima_main};
 use crate::th01::main::boss::b10m::{yuugenmagan_free, yuugenmagan_load, yuugenmagan_main};
 use crate::th01::main::boss::b15j::{kikuri_free, kikuri_load, kikuri_main};
+use crate::th01::main::boss::b15m::{elis_free, elis_load, elis_main};
 use crate::th01::main::boss::b20j::{
     konngara_free, konngara_init, konngara_load_and_entrance, konngara_main,
 };
@@ -379,6 +379,11 @@ fn sandbox_stage_start(stage_id: i16) {
                 kikuri_load();
                 clear_vram_page_0 = true;
             }
+            BID_ELIS => {
+                grp_fn = "boss5.grp";
+                elis_load();
+                Pellets.unknown_seven = 7;
+            }
             BID_KONNGARA => {
                 konngara_init();
                 Pellets.unknown_seven = 7;
@@ -456,8 +461,12 @@ fn boss_of(stage_id: i16) -> boss_id_t {
         } else {
             BID_YUUGENMAGAN
         }
-    } else if stage_id == ((2 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
-        BID_KIKURI
+    } else if stage_id == ((2 * STAGES_PER_SCENE) + BOSS_STAGE) {
+        if jigoku {
+            BID_KIKURI
+        } else {
+            BID_ELIS
+        }
     } else if stage_id == ((3 * STAGES_PER_SCENE) + BOSS_STAGE) && jigoku {
         BID_KONNGARA
     } else {
@@ -479,6 +488,15 @@ fn boss_free(stage_id: i16) {
             // The original restarts its process after a boss fight.
             shootout_lasers_reset();
             unsafe { Missiles.reset() };
+        }
+        BID_ELIS => {
+            elis_free();
+            // The original restarts its process after a boss fight.
+            shootout_lasers_reset();
+            unsafe {
+                Missiles.reset();
+                pellet_interlace = false;
+            }
         }
         BID_KONNGARA => {
             konngara_free();
@@ -622,6 +640,7 @@ pub fn main() {
                 BID_YUUGENMAGAN => yuugenmagan_main(),
                 BID_KIKURI => kikuri_main(),
                 BID_KONNGARA => konngara_main(),
+                BID_ELIS => elis_main(),
                 _ => {}
             }
             shootout_lasers_update_hittest_and_render();

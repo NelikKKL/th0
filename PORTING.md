@@ -4,7 +4,7 @@
 
 Правила: `foo.hpp` + `foo.cpp` → один `src/<путь>/foo.rs`. `stub` — файл только из `#include` (артефакт сборки ReC98), портировать нечего. `partial` — файл есть, но в нём остались `TODO(port)` / `todo_stub!`.
 
-**Итого:** 125 done, 8 partial, 11 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 78%).
+**Итого:** 126 done, 8 partial, 10 todo, 55 stub (строк кода без стабов: 33563, готово ≈ 85%).
 
 ## master.lib / platform (asm → Rust)
 
@@ -187,7 +187,7 @@
 | `b10j` (.cpp) | 1348 | done |
 | `b10m` (.cpp) | 2066 | done |
 | `b15j` (.cpp) | 1162 | done |
-| `b15m` (.cpp) | 2149 | todo |
+| `b15m` (.cpp) | 2149 | done |
 | `b20j` (.cpp) | 1844 | done |
 | `b20m` (.cpp) | 2968 | todo |
 | `boss` (.hpp) | 117 | done |

@@ -2,6 +2,7 @@ pub mod b05;
 pub mod b10j;
 pub mod b10m;
 pub mod b15j;
+pub mod b15m;
 pub mod b20j;
 pub mod boss;
 pub mod defeat;

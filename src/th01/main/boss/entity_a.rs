@@ -1,7 +1,7 @@
 //! Port of th01/main/boss/entity_a.hpp + entity_a.cpp: boss sprites from .BOS
 //! files.
 //!
-//! TODO(port): only what the ported bosses need. Line-wise and wave blitting, the
+//! TODO(port): only what the ported bosses need (not CBossAnim yet). Line-wise and wave blitting, the
 //! precise unblitting functions and CBossAnim are still missing.
 
 use crate::pc98::*;
@@ -11,6 +11,7 @@ use crate::th01::formats::pf::{arc_file_free, arc_file_get};
 use crate::th01::hardware::egcrect::egc_copy_rect_1_to_0_16;
 use crate::th01::hardware::graph::graph_accesspage_func;
 use crate::th01::hardware::planar::vram_erase;
+use crate::th01::math::wave::wave_x;
 use crate::th01::main::player::orb::*;
 use crate::th01::main::playfld::*;
 
@@ -351,6 +352,101 @@ impl CBossEntity {
 
     pub fn locked_unput_and_put_8(&mut self) {
         self.locked_move_unput_and_put_8(0, 0, 3);
+    }
+
+    pub fn locked_move_and_put_8(&mut self, delta_x: pixel_t, delta_y: pixel_t, lock_frames: i16) {
+        if self.lock_frame == 0 {
+            self.move_by(delta_x, delta_y);
+            self.put_8();
+            self.lock_frame = 1;
+        } else if self.lock_frame >= lock_frames {
+            self.lock_frame = 0;
+        } else {
+            self.lock_frame += 1;
+        }
+    }
+
+    pub fn unlock_put_lock_8(&mut self) {
+        self.lock_frame = 0;
+        self.locked_move_and_put_8(0, 0, 3);
+    }
+
+    pub fn unlock_put_image_lock_8(&mut self, image: i16) {
+        self.lock_frame = 0;
+        self.bos_image = image;
+        self.locked_move_and_put_8(0, 0, 3);
+    }
+
+    pub fn unlock_unput_put_image_lock_8(&mut self, image: i16) {
+        self.lock_frame = 0;
+        self.bos_image = image;
+        self.locked_unput_and_put_8();
+    }
+
+    pub fn pos_cur_set(&mut self, left: screen_x_t, top: screen_y_t) {
+        self.cur_left = left;
+        self.cur_top = top;
+    }
+
+    /// Width of the area that egc_wave_unput() has to restore.
+    pub fn w_aligned(&self) -> pixel_t {
+        (self.vram_w * BYTE_DOTS) + 16
+    }
+
+    /// Blits the given [row] of [image] to (left, y), without unblitting.
+    /// Also supports unaligned X positions.
+    pub fn put_1line(&self, left: screen_x_t, y: vram_y_t, image: i16, row: pixel_t) {
+        let Some(bos) = self.bos(image) else { return };
+        let vram_offset_row = vram_offset_shift(left, y);
+        let first_bit: i16 = left & 7;
+        let other_shift: i16 = 8 - first_bit;
+        let mut vram_offset = vram_offset_row;
+        let intended_y = vram_intended_y_for(vram_offset_row, left);
+        let mut bos_p = ((self.vram_w / 2) * row) as usize;
+
+        for _x in 0..(self.vram_w / 2) {
+            if (vram_offset / (ROW_SIZE as i16)) == intended_y {
+                let alpha = (!bos.alpha[bos_p]).to_le_bytes();
+                for b in 0..2 {
+                    let o = vram_offset.wrapping_add(b as i16);
+                    if first_bit == 0 {
+                        vram_erase::<dots8_t>(o, alpha[b]);
+                        for (i, plane) in PLANES.into_iter().enumerate() {
+                            vram_or8(plane, o, bos.planes[i][bos_p].to_le_bytes()[b]);
+                        }
+                    } else {
+                        vram_erase::<dots8_t>(o, alpha[b] >> first_bit);
+                        vram_erase::<dots8_t>(o.wrapping_add(1), alpha[b] << other_shift);
+                        for (i, plane) in PLANES.into_iter().enumerate() {
+                            let dots = bos.planes[i][bos_p].to_le_bytes()[b];
+                            vram_or8(plane, o, dots >> first_bit);
+                            vram_or8(plane, o.wrapping_add(1), dots << other_shift);
+                        }
+                    }
+                }
+            }
+            vram_offset = vram_offset.wrapping_add(2);
+            bos_p += 1;
+        }
+    }
+
+    /// Blits [image] with a sine wave applied to the X position of each row.
+    #[allow(clippy::too_many_arguments)]
+    pub fn wave_put(
+        &self,
+        left: screen_x_t,
+        top: vram_y_t,
+        image: i16,
+        len: i16,
+        amp: pixel_t,
+        phase: i16,
+    ) {
+        let mut t: i16 = phase;
+        for bos_y in 0..self.h {
+            let x: screen_x_t = wave_x(amp, t).wrapping_add(left);
+            t = t.wrapping_add(0x100 / len);
+            self.put_1line(x, top + bos_y, image, bos_y);
+        }
     }
 
     /// Sets the area that the Orb's centered hitbox has to fully overlap,
